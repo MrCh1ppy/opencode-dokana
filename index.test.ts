@@ -25,12 +25,12 @@ test("the config hook enables both entry points without changing the user's defa
   try {
     await mkdir(join(home, ".config", "opencode"), { recursive: true })
     await writeFile(join(home, ".config", "opencode", "opencode-dokana.toml"), [
-      "[agents.sergeant.permission]",
+      "[agents.alfred.permission]",
       "read = \"deny\"",
       "consult_jester = \"deny\"",
       "custom_permission = \"not-an-opencode-enum\"",
       "",
-      "[agents.sergeant.permission.task]",
+      "[agents.alfred.permission.task]",
       "\"*\" = \"ask\"",
       "oracle = \"allow\"",
       "jester = \"allow\"",
@@ -66,7 +66,7 @@ test("the config hook enables both entry points without changing the user's defa
       default_agent: "jester",
       permission: { "*": "allow", "consult_jester *": "allow" },
       agent: {
-        sergeant: {
+        alfred: {
           model: "existing/model",
           description: "existing description",
           mode: "subagent",
@@ -86,19 +86,19 @@ test("the config hook enables both entry points without changing the user's defa
     const skillsPaths = cfg.skills?.paths ?? []
     expect(skillsPaths.some((path) => path.endsWith("skills") && path.startsWith("/"))).toBe(true)
     const skillsPathCount = skillsPaths.length
-    cfg.default_agent = "sergeant"
+    cfg.default_agent = "alfred"
     await hooks.config?.(cfg)
-    expect(cfg.default_agent).toBe("sergeant")
+    expect(cfg.default_agent).toBe("alfred")
     expect(cfg.skills?.paths).toHaveLength(skillsPathCount)
 
-    const sergeant = cfg.agent?.sergeant as unknown as Record<string, unknown>
-    expect(sergeant.model).toBe("existing/model")
-    expect(sergeant.description).toBe("existing description")
-    expect(sergeant.mode).toBe("all")
-    expect(sergeant.disable).toBe(false)
-    expect(sergeant.hidden).toBe(false)
-    expect(sergeant.maxSteps).toBe(3)
-    expect(sergeant.permission).toEqual({
+    const alfred = cfg.agent?.alfred as unknown as Record<string, unknown>
+    expect(alfred.model).toBe("existing/model")
+    expect(alfred.description).toBe("existing description")
+    expect(alfred.mode).toBe("all")
+    expect(alfred.disable).toBe(false)
+    expect(alfred.hidden).toBe(false)
+    expect(alfred.maxSteps).toBe(3)
+    expect(alfred.permission).toEqual({
       edit: "allow",
       bash: "allow",
       todowrite: "allow",
@@ -113,17 +113,17 @@ test("the config hook enables both entry points without changing the user's defa
       list: "allow",
       websearch: "allow",
       lsp: "allow",
-      task: { "*": "ask", explorer: "allow", "low-worker": "allow", "medium-worker": "allow", "frontend-worker": "allow", oracle: "allow", "deep-worker": "ask", "j*": "allow", jester: "deny", sergeant: "deny" },
+      task: { "*": "ask", explorer: "allow", "low-worker": "allow", "medium-worker": "allow", "frontend-worker": "allow", oracle: "allow", "deep-worker": "ask", "j*": "allow", jester: "deny", alfred: "deny" },
       skill: { "*": "deny", "customize-opencode": "allow" },
       custom_permission: "not-an-opencode-enum",
     })
     expect(cfg.agent?.jester).toMatchObject({
       hidden: false, mode: "primary", disable: false, model: "openai/custom-model", variant: "medium",
-      permission: { "*": "deny", question: "allow", task: { "*": "deny", sergeant: "allow" } },
+      permission: { "*": "deny", question: "allow", task: { "*": "deny", alfred: "allow" } },
     })
     expect(cfg.agent?.jester?.tools).toBeUndefined()
     const workerPermission = cfg.agent?.["low-worker"]?.permission as Record<string, unknown>
-    expect(workerPermission.task).toEqual({ "*": "allow", jester: "deny", sergeant: "deny" })
+    expect(workerPermission.task).toEqual({ "*": "allow", jester: "deny", alfred: "deny" })
     expect(workerPermission).not.toHaveProperty("consult_jester")
     expect(cfg.permission as unknown).toEqual({ "*": "allow", "consult_jester *": "allow" })
     expect(cfg.agent?.general?.permission as unknown).toEqual({
@@ -145,7 +145,7 @@ test("legacy TOML agents warn and are not injected", () => {
   expect(validation.issues).toEqual(legacyIds.map((id) => ({ level: "warning", message: `Unknown agent ignored: ${id}` })))
   expect(validation.agents).toEqual({})
   expect(createPlan(validation).agents.map((plan) => plan.id)).toEqual([
-    "sergeant",
+    "alfred",
     "explorer",
     "low-worker",
     "medium-worker",
@@ -176,20 +176,20 @@ test("the config hook loads the repository default TOML when the user TOML is ab
 
     expect(cfg.default_agent).toBeUndefined()
     expect(cfg.agent?.jester?.mode).toBe("primary")
-    expect(cfg.agent?.sergeant?.mode).toBe("all")
+    expect(cfg.agent?.alfred?.mode).toBe("all")
     expect(Object.fromEntries(Object.entries(cfg.agent ?? {}).map(([id, agent]) => [id, { model: agent?.model, variant: agent?.variant }]))).toEqual({
-      sergeant: { model: "openai/gpt-5.6-sol", variant: "high" },
-      oracle: { model: "code-mirror/gpt-5.6-sol", variant: "xhigh" },
-      explorer: { model: "opencode-go/deepseek-v4-flash", variant: "high" },
-      "low-worker": { model: "opencode-go/deepseek-v4-flash", variant: "high" },
-      "medium-worker": { model: "code-mirror/gpt-5.6-terra", variant: "medium" },
-      "deep-worker": { model: "code-mirror/gpt-5.6-sol", variant: "medium" },
-      "frontend-worker": { model: "code-mirror/gpt-5.6-terra", variant: "medium" },
-      jester: { model: "opencode-go/deepseek-v4-flash", variant: "high" },
+      alfred: { model: "openai/gpt-6.2-astra", variant: "medium" },
+      oracle: { model: "openai/gpt-6.2-astra", variant: "max" },
+      explorer: { model: "deepseek/deepseek-flash", variant: "medium" },
+      "low-worker": { model: "openai/gpt-6.2-sol", variant: "medium" },
+      "medium-worker": { model: "openai/gpt-6.2-sol", variant: "high" },
+      "deep-worker": { model: "kimi-for-coding/k3.1", variant: "max" },
+      "frontend-worker": { model: "kimi-for-coding/k3.1", variant: "max" },
+      jester: { model: "gemini/gemini-4-neon", variant: "high" },
     })
     for (const [id, agent] of Object.entries(cfg.agent ?? {})) {
       expect(agent?.prompt).toBe(await readFile(join(import.meta.dir, "prompts", `${id}.md`), "utf8"))
-      if (id !== "jester" && id !== "sergeant") expect(agent?.mode).toBe("subagent")
+      if (id !== "jester" && id !== "alfred") expect(agent?.mode).toBe("subagent")
     }
   } finally {
     process.env.HOME = previousHome

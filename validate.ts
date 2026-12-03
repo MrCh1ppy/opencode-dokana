@@ -1,7 +1,7 @@
 import type { PermissionOverride } from "./permissions"
 
 export const agentIds = [
-  "sergeant",
+  "alfred",
   "explorer",
   "low-worker",
   "medium-worker",

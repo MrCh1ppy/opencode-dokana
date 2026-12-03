@@ -1,31 +1,31 @@
-[agents.sergeant]
-model="openai/gpt-5.6-sol"
-variant="high"
+[agents.alfred]
+model="openai/gpt-6.2-astra"
+variant="medium"
 
 [agents.oracle]
-model="code-mirror/gpt-5.6-sol"
-variant="xhigh"
+model="openai/gpt-6.2-astra"
+variant="max"
 
 [agents.explorer]
-model="opencode-go/deepseek-v4-flash"
-variant="high"
+model="deepseek/deepseek-flash"
+variant="medium"
 
 [agents.low-worker]
-model="opencode-go/deepseek-v4-flash"
-variant="high"
+model="openai/gpt-6.2-sol"
+variant="medium"
 
 [agents.medium-worker]
-model="code-mirror/gpt-5.6-terra"
-variant="medium"
+model="openai/gpt-6.2-sol"
+variant="high"
 
 [agents.deep-worker]
-model="code-mirror/gpt-5.6-sol"
-variant="medium"
+model="kimi-for-coding/k3.1"
+variant="max"
 
 [agents.frontend-worker]
-model="code-mirror/gpt-5.6-terra"
-variant="medium"
+model="kimi-for-coding/k3.1"
+variant="max"
 
 [agents.jester]
-model="opencode-go/deepseek-v4-flash"
+model="gemini/gemini-4-neon"
 variant="high"

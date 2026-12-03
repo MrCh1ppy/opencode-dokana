@@ -31,8 +31,8 @@ export function applyPlan(cfg: Config, plans: AgentPlan[], prompts: ResolvedProm
     const permission = effectivePermission(plan.id, plan.permission)
     const role = plan.id === "jester"
       ? { name: "jester", mode: "primary", hidden: false, disable: false, tools: undefined }
-      : plan.id === "sergeant"
-        ? { name: "sergeant", mode: "all", hidden: false, disable: false, description: current.description ?? "Coordinates and verifies work with Dokana specialists." }
+      : plan.id === "alfred"
+        ? { name: "alfred", mode: "all", hidden: false, disable: false, description: current.description ?? "Coordinates and verifies work with Dokana specialists." }
         : { mode: current.mode ?? "subagent" }
     const updated = { ...current, ...update, ...role, permission }
     agent[plan.id] = updated as unknown as typeof agent[typeof plan.id]

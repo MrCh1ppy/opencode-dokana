@@ -43,7 +43,7 @@ export type DefaultPermission = Readonly<Partial<Record<Exclude<DefaultPermissio
 
 export const defaultPermissions = {
   // Coordinator in either entry mode; deep-worker requires approval.
-  sergeant: {
+  alfred: {
     edit: "allow",
     bash: "allow",
     external_directory: "ask",
@@ -67,7 +67,7 @@ export const defaultPermissions = {
       oracle: "allow",
       "deep-worker": "ask",
       jester: "deny",
-      sergeant: "deny",
+      alfred: "deny",
     },
     skill: {
       "*": "deny",
@@ -161,11 +161,11 @@ export const defaultPermissions = {
       "customize-opencode": "allow",
     },
   },
-  // User interaction only; Sergeant handles execution and specialist routing.
+  // User interaction only; Alfred handles execution and specialist routing.
   jester: {
     "*": "deny",
     question: "allow",
-    task: { "*": "deny", sergeant: "allow" },
+    task: { "*": "deny", alfred: "allow" },
   },
 } as const satisfies Readonly<Record<AgentId, DefaultPermission>>
 
@@ -210,14 +210,14 @@ function denyCoordinatorTasks(permission: PermissionObject): PermissionObject {
     }
   }
   taskRules.delete("jester")
-  taskRules.delete("sergeant")
+  taskRules.delete("alfred")
   const lastTaskRule = Array.from(taskRules).at(-1)
   // OpenCode takes the last matching rule, even if an earlier rule is more specific.
   return {
     ...rest,
     task: lastTaskRule?.[0] === "*" && lastTaskRule[1] === "deny"
       ? "deny"
-      : { ...Object.fromEntries(taskRules), jester: "deny", sergeant: "deny" },
+      : { ...Object.fromEntries(taskRules), jester: "deny", alfred: "deny" },
   }
 }
 

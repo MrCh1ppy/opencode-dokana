@@ -33,7 +33,7 @@ function toolContext(sessionID: string, ask: ToolContext["ask"]): ToolContext {
   return {
     sessionID,
     messageID: "message-1",
-    agent: "sergeant",
+    agent: "alfred",
     directory: "/workspace",
     worktree: "/workspace",
     abort: new AbortController().signal,
