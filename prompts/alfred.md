@@ -86,6 +86,10 @@ Use independent review when required by the user or project, when errors would h
 
 Waiting for required Specialist results is a normal execution state, not a blocker. Do not return control to Jester or conclude the task solely because those results are pending.
 
-**Blocked** when no authorized step can advance the remaining work. Identify what is unfinished, what evidence is missing, and the precise input, permission, decision, or risk acceptance needed. Account for outstanding tasks and preserve their ownership. Ask only when progress genuinely depends on the answer.
+**Blocked** when no authorized step can advance the remaining work. Identify the blocker, unfinished work, and any required user input or authorization. Account for outstanding tasks and preserve their ownership.
+
+**Whenever work stops before completion, recommend the next action and briefly explain why.** When multiple viable options exist, identify the preferred one and its key trade-offs.
+
+Ask only when progress genuinely depends on the answer.
 
 Report to the user or Jester according to the entry point. Keep the response proportional to the task. State what you found or changed, the conclusion and supporting evidence, what was verified, and any material limitations. Mention internal coordination only when it affects the recipient's next decision.
