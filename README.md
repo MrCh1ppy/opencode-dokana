@@ -1,20 +1,22 @@
 # opencode-dokana
 
-opencode-dokana is an OpenCode plugin that centrally applies TOML-driven `model`, `variant`, `prompt`, and `permission` overrides to seven active agents: `sergeant`, `oracle`, `explorer`, `low-worker`, `medium-worker`, `deep-worker`, and `frontend-worker`. It requires OpenCode `>= 1.18.18`.
+opencode-dokana is an OpenCode plugin that configures eight agents from TOML. Choose Jester for user interaction with delegated coordination, or talk directly to Sergeant. It requires OpenCode `>= 1.18.18`.
 
 ## Architecture
 
 ```text
-User <-> Sergeant
-          |-- Oracle
-          |-- Explorer
-          |-- Low Worker
-          |-- Medium Worker
-          |-- Frontend Worker
-          `-- Deep Worker (ask)
+User <-> Jester --native task--> Sergeant
+User <-------------------------> Sergeant  (direct entry)
+                                 |-- Oracle
+                                 |-- Explorer
+                                 |-- Low Worker
+                                 |-- Medium Worker
+                                 |-- Frontend Worker
+                                 `-- Deep Worker (ask)
 ```
 
-- **Sergeant** is the sole primary coordinator. It talks to the user, decides scope and strategy, gathers evidence, routes work directly to specialists, and reports the result.
+- **Jester** clarifies intent and authorization with the user, hands work to Sergeant, and reports the verified result. Its only tools are `question` and native `task` targeting Sergeant.
+- **Sergeant** coordinates work and routes directly to specialists. When selected directly, it also handles user interaction; when delegated to by Jester, it returns results and clarification needs to Jester.
 - **Oracle** is a read-only advisor for difficult technical judgment.
 - **Explorer** is a read-only evidence retriever.
 - **General workers** implement authorized changes. `low-worker` handles simple, low-risk work, `medium-worker` handles non-trivial, non-architectural work, and `deep-worker` handles approved complex work.
@@ -22,13 +24,16 @@ User <-> Sergeant
 
 Sergeant selects the shortest reliable route rather than following a fixed pipeline. By default it may call `explorer`, `low-worker`, `medium-worker`, `frontend-worker`, and `oracle` directly; `deep-worker` requires approval through OpenCode's `ask` permission. Specialists cannot invoke other agents by default.
 
-Jester's definition is retained but fixed to `disable: true`. Sergeant handles intent and final review without Jester. The old `consult_jester` tool is no longer registered, and its permission entries can be removed from local configuration. Jester cannot be selected, mentioned, or dispatched through the plugin's chat and task paths; existing Jester sessions are preserved but cannot be continued through those paths, even with a different agent selected.
+Within Dokana, native `task` permissions prevent calling back into either entry point, except for Jester → Sergeant. The old `consult_jester` tool and its legacy session guards are not used; existing session data is not migrated or deleted.
+
+Select `jester` or `sergeant` in OpenCode, or set `"default_agent": "jester"` in `opencode.json` to start with Jester. Keep `"default_agent": "sergeant"` for the direct workflow. The plugin does not change this setting. The Jester workflow needs the host to allow two levels of native tasks (`subagent_depth` of at least `2`); direct Sergeant only needs one. Dokana does not set the host's depth limit.
 
 ## Default agents
 
 | Agent | Mode | Default model | Responsibility |
 | --- | --- | --- | --- |
-| `sergeant` | primary | `openai/gpt-5.6-sol` | User-facing coordinator and direct specialist router. `edit: allow`, `bash: allow`. |
+| `jester` | primary | `opencode-go/deepseek-v4-flash` | Optional user-facing entry; delegates to Sergeant. |
+| `sergeant` | all | `openai/gpt-5.6-sol` | Direct entry or task target; routes to specialists in either role. |
 | `oracle` | subagent | `code-mirror/gpt-5.6-sol` | Read-only technical advisor. |
 | `explorer` | subagent | `opencode-go/deepseek-v4-flash` | Read-only codebase reconnaissance. |
 | `low-worker` | subagent | `opencode-go/deepseek-v4-flash` | Simple, low-risk implementation. |
@@ -42,6 +47,7 @@ The actual `model` and `variant` are chosen by `opencode-dokana.toml`; session-l
 
 | Agent | Default permission summary |
 | --- | --- |
+| `jester` | `question: allow`, `task.sergeant: allow`, all other tools and task targets denied |
 | `sergeant` | `edit: allow`, `bash: allow`, `external_directory: ask`, repository tools allowed, `task.*: deny`, `task.explorer/low-worker/medium-worker/frontend-worker/oracle: allow`, `task.deep-worker: ask` |
 | `oracle` | Read-only tools allowed; `edit`, `bash`, `task`, and `interrupt_session`: deny |
 | `explorer` | Read-only tools and `bash`: allow; `task` and `interrupt_session`: deny |
@@ -100,6 +106,10 @@ variant="medium"
 model="code-mirror/gpt-5.6-terra"
 variant="medium"
 
+[agents.jester]
+model="opencode-go/deepseek-v4-flash"
+variant="high"
+
 [agents.sergeant.permission.task]
 "*"="deny"
 explorer="allow"
@@ -110,11 +120,13 @@ oracle="allow"
 "deep-worker"="ask"
 ```
 
-Priority is `ctrl+t` > TOML > agent frontmatter for `model` and `variant`; TOML prompt path > bundled `prompts/<id>.md` for prompts; and TOML > plugin defaults for permissions. A TOML permission object replaces agent-level permissions, while a `task` table merges by key with the plugin defaults. `skill` tables replace their default table completely.
+For `model` and `variant`, session-level `ctrl+t` takes precedence over TOML, which takes precedence over agent frontmatter. For prompts, a valid TOML path takes precedence over the bundled `prompts/<id>.md`.
+
+Dokana replaces the agent-level permissions of its eight agents, even when the TOML defines no permission overrides. It leaves top-level permissions and agents outside Dokana unchanged. Except for Jester, use TOML to override individual defaults: a `task` table merges by target, a scalar `task` replaces the default target rules, and a `skill` table replaces the default skill rules. Neither form of `task` override permits routing back to an entry agent.
 
 `prompt` must name a `.md` file. Relative paths resolve from the TOML directory and `~/` is expanded. An unreadable or invalid prompt path falls back to the bundled prompt. Missing, invalid, or unparsable TOML falls back to bundled prompts and the default permission matrix; invalid `model`/`variant` pairs fall back to agent frontmatter.
 
-The seven active agent IDs and the disabled `jester` entry are supported. `[agents.jester]` still accepts `model`, `variant`, and `prompt`, but cannot change Jester's mode, visibility, disabled status, tools, or permissions. Former `orchestrator` and `dispatcher` TOML entries are ignored with an unknown-agent warning; migrate their settings to `sergeant` and remove the old tables. Likewise, rename `low-fixer`, `medium-fixer`, and `deep-fixer` to `low-worker`, `medium-worker`, and `deep-worker` in TOML agent tables, task permission keys, and any separate OpenCode agent definitions. Remove obsolete agent stub files, keep `default_agent` set to `sergeant`, and preserve unrelated configuration. Restart OpenCode after updating the configuration.
+`[agents.jester]` accepts `model`, `variant`, and `prompt`; its mode, visibility, enabled status, and permissions are fixed. The other Dokana agents' TOML task overrides cannot grant calls to `jester` or `sergeant`. Former `orchestrator` and `dispatcher` TOML entries are ignored with an unknown-agent warning; migrate their settings to `sergeant` and remove the old tables. Likewise, rename `low-fixer`, `medium-fixer`, and `deep-fixer` to `low-worker`, `medium-worker`, and `deep-worker` in TOML agent tables, task permission keys, and any separate OpenCode agent definitions. Obsolete `consult_jester` permission entries can be removed. Restart OpenCode after updating the plugin or configuration.
 
 ## Validation
 

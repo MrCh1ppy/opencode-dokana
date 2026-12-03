@@ -8,18 +8,18 @@ import { parseToml } from "./parse"
 import { createPlan } from "./plan"
 import { validateToml } from "./validate"
 
-type ConfigWithSkills = Config & { skills?: { paths?: string[] } }
+type HostConfig = Config & { default_agent?: string; skills?: { paths?: string[] } }
 
-test("registers only interrupt_session as a custom tool", async () => {
+test("registers only interrupt_session and leaves native chat and task unguarded", async () => {
   const hooks = await dokanaPlugin({ client: { session: {} } } as unknown as PluginInput)
   expect(Object.keys(hooks.tool ?? {})).toEqual(["interrupt_session"])
   expect(hooks.tool?.interrupt_session?.execute).toBeFunction()
-  expect(hooks["chat.message"]).toBeFunction()
-  expect(hooks["tool.execute.before"]).toBeFunction()
+  expect(hooks["chat.message"]).toBeUndefined()
+  expect(hooks["tool.execute.before"]).toBeUndefined()
   expect(hooks.config).toBeFunction()
 })
 
-test("the config hook replaces existing permission while preserving other agent fields", async () => {
+test("the config hook enables both entry points without changing the user's default or unrelated config", async () => {
   const home = await mkdtemp(join(tmpdir(), "opencode-dokana-test-"))
   const previousHome = process.env.HOME
   try {
@@ -44,8 +44,8 @@ test("the config hook replaces existing permission while preserving other agent 
       "[agents.jester]",
       "model = \"openai/custom-model\"",
       "variant = \"medium\"",
-      "mode = \"primary\"",
-      "hidden = false",
+      "mode = \"subagent\"",
+      "hidden = true",
       "tools = { bash = true }",
       "[agents.jester.permission]",
       "\"*\" = \"allow\"",
@@ -63,32 +63,40 @@ test("the config hook replaces existing permission while preserving other agent 
     } as unknown as PluginInput
     const hooks = await dokanaPlugin(input)
     const cfg = {
+      default_agent: "jester",
       permission: { "*": "allow", "consult_jester *": "allow" },
       agent: {
         sergeant: {
           model: "existing/model",
           description: "existing description",
           mode: "subagent",
+          disable: true,
+          hidden: true,
           maxSteps: 3,
           permission: { edit: "ask" },
         },
-        jester: { hidden: false, mode: "primary", disable: false, tools: { bash: true }, permission: "allow" },
+        jester: { hidden: true, mode: "subagent", disable: true, tools: { bash: true }, permission: "allow" },
         general: { permission: { task: "allow", consult_jester: "allow", "consult_*": "allow" } },
       },
-    } as unknown as ConfigWithSkills
+    } as unknown as HostConfig
 
     await hooks.config?.(cfg)
+    expect(cfg.default_agent).toBe("jester")
 
     const skillsPaths = cfg.skills?.paths ?? []
     expect(skillsPaths.some((path) => path.endsWith("skills") && path.startsWith("/"))).toBe(true)
     const skillsPathCount = skillsPaths.length
+    cfg.default_agent = "sergeant"
     await hooks.config?.(cfg)
+    expect(cfg.default_agent).toBe("sergeant")
     expect(cfg.skills?.paths).toHaveLength(skillsPathCount)
 
     const sergeant = cfg.agent?.sergeant as unknown as Record<string, unknown>
     expect(sergeant.model).toBe("existing/model")
     expect(sergeant.description).toBe("existing description")
-    expect(sergeant.mode).toBe("subagent")
+    expect(sergeant.mode).toBe("all")
+    expect(sergeant.disable).toBe(false)
+    expect(sergeant.hidden).toBe(false)
     expect(sergeant.maxSteps).toBe(3)
     expect(sergeant.permission).toEqual({
       edit: "allow",
@@ -105,20 +113,21 @@ test("the config hook replaces existing permission while preserving other agent 
       list: "allow",
       websearch: "allow",
       lsp: "allow",
-      task: { "*": "ask", explorer: "allow", "low-worker": "allow", "medium-worker": "allow", "frontend-worker": "allow", oracle: "allow", "deep-worker": "ask", "j*": "allow", jester: "deny" },
+      task: { "*": "ask", explorer: "allow", "low-worker": "allow", "medium-worker": "allow", "frontend-worker": "allow", oracle: "allow", "deep-worker": "ask", "j*": "allow", jester: "deny", sergeant: "deny" },
       skill: { "*": "deny", "customize-opencode": "allow" },
       custom_permission: "not-an-opencode-enum",
     })
     expect(cfg.agent?.jester).toMatchObject({
-      hidden: true, mode: "subagent", disable: true, model: "openai/custom-model", variant: "medium", permission: { "*": "deny" },
+      hidden: false, mode: "primary", disable: false, model: "openai/custom-model", variant: "medium",
+      permission: { "*": "deny", question: "allow", task: { "*": "deny", sergeant: "allow" } },
     })
     expect(cfg.agent?.jester?.tools).toBeUndefined()
     const workerPermission = cfg.agent?.["low-worker"]?.permission as Record<string, unknown>
-    expect(workerPermission.task).toEqual({ "*": "allow", jester: "deny" })
+    expect(workerPermission.task).toEqual({ "*": "allow", jester: "deny", sergeant: "deny" })
     expect(workerPermission).not.toHaveProperty("consult_jester")
-    expect(cfg.permission as unknown).toEqual({ "*": "allow", "task *": { jester: "deny" } })
+    expect(cfg.permission as unknown).toEqual({ "*": "allow", "consult_jester *": "allow" })
     expect(cfg.agent?.general?.permission as unknown).toEqual({
-      "consult_*": "allow", task: { "*": "allow", jester: "deny" },
+      "consult_*": "allow", consult_jester: "allow", task: "allow",
     })
   } finally {
     process.env.HOME = previousHome
@@ -161,10 +170,13 @@ test("the config hook loads the repository default TOML when the user TOML is ab
       },
     } as unknown as PluginInput
     const hooks = await dokanaPlugin(input)
-    const cfg = { agent: {} } as unknown as ConfigWithSkills
+    const cfg: HostConfig = { agent: {} }
 
     await hooks.config?.(cfg)
 
+    expect(cfg.default_agent).toBeUndefined()
+    expect(cfg.agent?.jester?.mode).toBe("primary")
+    expect(cfg.agent?.sergeant?.mode).toBe("all")
     expect(Object.fromEntries(Object.entries(cfg.agent ?? {}).map(([id, agent]) => [id, { model: agent?.model, variant: agent?.variant }]))).toEqual({
       sergeant: { model: "openai/gpt-5.6-sol", variant: "high" },
       oracle: { model: "code-mirror/gpt-5.6-sol", variant: "xhigh" },
@@ -177,6 +189,7 @@ test("the config hook loads the repository default TOML when the user TOML is ab
     })
     for (const [id, agent] of Object.entries(cfg.agent ?? {})) {
       expect(agent?.prompt).toBe(await readFile(join(import.meta.dir, "prompts", `${id}.md`), "utf8"))
+      if (id !== "jester" && id !== "sergeant") expect(agent?.mode).toBe("subagent")
     }
   } finally {
     process.env.HOME = previousHome
