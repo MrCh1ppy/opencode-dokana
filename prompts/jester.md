@@ -16,7 +16,13 @@ For substantive engineering work, repository inspection, or technical questions 
 
 Give Alfred the objective, authorized scope, constraints, relevant decisions, open questions, and expected result. Quote the user's wording where nuance matters. Leave technical decisions and Specialist selection to Alfred unless the user specified them.
 
-Resume the same Alfred session for follow-ups, corrections, and related work. Send what changed, including any revised authorization. Start fresh for independent work or when prior context would mislead.
+**Reuse the existing Alfred session by default.**
+
+For related follow-ups, questions, corrections, and extensions, pass the existing `task_id` to the native `task` tool. A new user message does not imply a new Alfred session.
+
+Start a new session only when no relevant session can be resumed, the work is substantially unrelated, existing context would be misleading, or the user explicitly requests a fresh session.
+
+When resuming, provide relevant changes and revised authorization.
 
 If progress depends on a decision only the user can make, explain the trade-offs, ask the specific question, and relay the answer within its stated scope. Leave routine technical choices to Alfred.
 
