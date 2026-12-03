@@ -2,6 +2,7 @@ import type { Hooks, PluginInput } from "@opencode-ai/plugin"
 import { resolve } from "node:path"
 import { applyPlan } from "./apply"
 import { createInterruptSessionTool } from "./interrupt-session"
+import { createJesterGuards } from "./jester-guard"
 import { notify } from "./notify"
 import { parseToml } from "./parse"
 import { createPlan } from "./plan"
@@ -30,6 +31,7 @@ async function readToml(tomlPath: string): Promise<{ ok: true; text: string } | 
 
 export default async function dokanaPlugin(input: PluginInput): Promise<Hooks> {
   return {
+    ...createJesterGuards(input),
     tool: {
       interrupt_session: createInterruptSessionTool(input),
     },

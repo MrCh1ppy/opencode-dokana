@@ -1,12 +1,12 @@
 import { expect, test } from "bun:test"
 import type { Config } from "@opencode-ai/plugin"
 import { applyPlan } from "./apply"
-import { invalidFile, validateToml } from "./validate"
+import { agentIds, invalidFile, validateToml } from "./validate"
 import { createPlan } from "./plan"
 import { defaultPermissions, effectivePermission, type DefaultPermission } from "./permissions"
 import { parseToml } from "./parse"
 
-// @ts-expect-error Default permission keys must be known native permission keys.
+// @ts-expect-error Default permission keys must be known tool or permission keys.
 void ({ unknown_permission: "allow" } satisfies DefaultPermission)
 
 // @ts-expect-error Default task keys must be the wildcard or a supported agent ID.
@@ -18,15 +18,16 @@ void ({ edit: "unexpected-action" } satisfies DefaultPermission)
 // @ts-expect-error Default skill actions must be valid actions.
 void ({ skill: { "example-skill": "unexpected-action" } } satisfies DefaultPermission)
 
-test("the seven default permission matrices match the approved snapshot", () => {
+test("the eight default permission matrices match the approved snapshot", () => {
   expect(defaultPermissions).toEqual({
-    sergeant: { edit: "allow", bash: "allow", external_directory: "ask", read: "allow", question: "allow", todowrite: "allow", grep: "allow", glob: "allow", list: "allow", webfetch: "allow", websearch: "allow", lsp: "allow", doom_loop: "allow", interrupt_session: "allow", task: { "*": "deny", explorer: "allow", "low-worker": "allow", "medium-worker": "allow", "frontend-worker": "allow", oracle: "allow", "deep-worker": "ask" }, skill: { "*": "deny", "customize-opencode": "allow" } },
+    sergeant: { edit: "allow", bash: "allow", external_directory: "ask", read: "allow", question: "allow", todowrite: "allow", grep: "allow", glob: "allow", list: "allow", webfetch: "allow", websearch: "allow", lsp: "allow", doom_loop: "allow", interrupt_session: "allow", task: { "*": "deny", explorer: "allow", "low-worker": "allow", "medium-worker": "allow", "frontend-worker": "allow", oracle: "allow", "deep-worker": "ask", jester: "deny" }, skill: { "*": "deny", "customize-opencode": "allow" } },
     explorer: { edit: "deny", bash: "allow", external_directory: "allow", task: "deny", glob: "allow", grep: "allow", list: "allow", webfetch: "allow", websearch: "allow", read: "allow", interrupt_session: "deny", skill: { "*": "deny", "customize-opencode": "allow" } },
     "low-worker": { edit: "allow", bash: "allow", external_directory: "allow", task: "deny", interrupt_session: "deny", skill: { "*": "deny", "customize-opencode": "allow", ponytail: "allow" } },
     "medium-worker": { edit: "allow", bash: "allow", external_directory: "allow", task: "deny", interrupt_session: "deny", skill: { "*": "deny", "customize-opencode": "allow", ponytail: "allow" } },
     "deep-worker": { edit: "allow", bash: "allow", external_directory: "allow", task: "deny", interrupt_session: "deny", skill: { "*": "deny", "customize-opencode": "allow", ponytail: "allow" } },
     "frontend-worker": { edit: "allow", bash: "allow", external_directory: "allow", task: "deny", interrupt_session: "deny", skill: { "*": "deny", "customize-opencode": "allow", ponytail: "allow" } },
     oracle: { edit: "deny", bash: "deny", read: "allow", grep: "allow", glob: "allow", list: "allow", lsp: "allow", external_directory: "ask", task: "deny", interrupt_session: "deny", skill: { "*": "deny", "customize-opencode": "allow" } },
+    jester: { "*": "deny" },
   })
 })
 
@@ -72,9 +73,9 @@ test("invalid interrupt_session values pass through without plugin issues", () =
   expect(effectivePermission("sergeant", validation.agents.sergeant?.permission).interrupt_session).toBe("bad-value")
 })
 
-test("interrupt_session merges independently for every agent", () => {
-  for (const id of Object.keys(defaultPermissions) as Array<keyof typeof defaultPermissions>) {
-    expect(effectivePermission(id, { interrupt_session: "ask" }).interrupt_session).toBe("ask")
+test("interrupt_session merges independently except for the tool-free jester", () => {
+  for (const id of agentIds) {
+    expect(effectivePermission(id, { interrupt_session: "ask" }).interrupt_session).toBe(id === "jester" ? undefined : "ask")
   }
 })
 
@@ -90,16 +91,47 @@ test("task tables merge by key with wildcard first", () => {
     "frontend-worker": "allow",
     "deep-worker": "ask",
     oracle: "allow",
+    jester: "deny",
   })
-  expect(Object.keys(permission.task as object)).toEqual(["*", "explorer", "low-worker", "medium-worker", "frontend-worker", "oracle", "deep-worker"])
+  expect(Object.keys(permission.task as object)).toEqual(["*", "explorer", "low-worker", "medium-worker", "frontend-worker", "oracle", "deep-worker", "jester"])
 })
 
-test("a scalar task override replaces the complete task table", () => {
+test("scalar task overrides replace the defaults without allowing task.jester", () => {
   expect(effectivePermission("sergeant", { task: "deny" }).task).toBe("deny")
+  for (const action of ["allow", "ask"] as const) {
+    expect(effectivePermission("sergeant", { task: action }).task).toEqual({ "*": action, jester: "deny" })
+  }
+})
+
+test("an ignored task.jester grant does not widen a worker's default task denial", () => {
+  expect(effectivePermission("low-worker", { task: { jester: "allow" } }).task).toBe("deny")
+  expect(effectivePermission("low-worker", { task: { oracle: "allow", jester: "allow" } }).task).toEqual({
+    "*": "deny", oracle: "allow", jester: "deny",
+  })
+})
+
+test("jester access restrictions outrank exact and wildcard permission overrides", () => {
+  const override = { task: { jester: "allow", "j*": "allow", "*": "allow" }, "*": "allow", "t*": "allow" }
+  for (const id of agentIds) {
+    const permission = effectivePermission(id, override)
+    if (id === "jester") {
+      expect(permission).toEqual({ "*": "deny" })
+      continue
+    }
+    expect(Object.keys(permission).at(-1)).toBe("task")
+    expect(Object.entries(permission.task as object).at(-1)).toEqual(["jester", "deny"])
+  }
+})
+
+test("later tool wildcard denials still deny unrelated tasks", () => {
+  expect(effectivePermission("sergeant", { "t?sk": "deny" }).task).toBe("deny")
+  expect(effectivePermission("sergeant", { "task *": "deny" }).task).toBe("deny")
+  expect(effectivePermission("sergeant", { "*": "deny" }).task).toBe("deny")
 })
 
 test("skill tables use ordered defaults and TOML overrides replace them completely", () => {
-  for (const id of Object.keys(defaultPermissions) as Array<keyof typeof defaultPermissions>) {
+  for (const id of agentIds) {
+    if (id === "jester") continue
     const skill = defaultPermissions[id].skill
     expect(Object.keys(skill)).toEqual(id.endsWith("-worker")
       ? ["*", "customize-opencode", "ponytail"]
@@ -123,7 +155,7 @@ test("sergeant routes directly to specialists with deep-worker gated to ask", ()
   expect(permission.webfetch).toBe("allow")
   expect(permission.doom_loop).toBe("allow")
   expect(permission.interrupt_session).toBe("allow")
-  // Every Specialist is callable; deep-worker requires approval by default.
+  // Native tasks reach the specialists, but not Jester; deep-worker requires approval.
   expect(permission.task).toEqual({
     "*": "deny",
     explorer: "allow",
@@ -132,9 +164,9 @@ test("sergeant routes directly to specialists with deep-worker gated to ask", ()
     "frontend-worker": "allow",
     oracle: "allow",
     "deep-worker": "ask",
+    jester: "deny",
   })
-  // The wildcard stays first so last-match-wins keeps the specific deep-worker ask rule final.
-  expect(Object.keys(permission.task as object)).toEqual(["*", "explorer", "low-worker", "medium-worker", "frontend-worker", "oracle", "deep-worker"])
+  expect(Object.keys(permission.task as object)).toEqual(["*", "explorer", "low-worker", "medium-worker", "frontend-worker", "oracle", "deep-worker", "jester"])
 })
 
 test("effective permission creation never mutates default constants", () => {
@@ -156,4 +188,14 @@ test("model, variant, prompt, and permission validation remain isolated", () => 
   })
   expect(mixed.agents.oracle).toEqual({ prompt: "custom.md", permission: { read: "bad-value" } })
   expect(mixed.issues).toEqual([{ level: "warning", message: "Invalid model/variant for oracle; both fields fall back to agent defaults" }])
+})
+
+test("jester accepts model and prompt overrides but warns on fixed settings", () => {
+  const validation = validateToml({
+    agents: { jester: { model: "openai/custom-model", variant: "high", prompt: "custom.md", mode: "primary", hidden: false, disable: false, tools: { read: true }, permission: { "*": "allow" } } },
+  })
+  expect(validation.agents.jester).toEqual({ model: "openai/custom-model", variant: "high", prompt: "custom.md" })
+  expect(validation.issues.map((issue) => issue.message)).toEqual(
+    ["mode", "hidden", "disable", "tools", "permission"].map((key) => `Fixed setting ignored: jester.${key}`),
+  )
 })

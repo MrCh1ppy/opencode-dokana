@@ -1,6 +1,6 @@
 # opencode-dokana
 
-opencode-dokana is an OpenCode plugin that centrally applies TOML-driven `model`, `variant`, `prompt`, and `permission` overrides to seven agents: `sergeant`, `oracle`, `explorer`, `low-worker`, `medium-worker`, `deep-worker`, and `frontend-worker`. It requires OpenCode `>= 1.18.18`.
+opencode-dokana is an OpenCode plugin that centrally applies TOML-driven `model`, `variant`, `prompt`, and `permission` overrides to seven active agents: `sergeant`, `oracle`, `explorer`, `low-worker`, `medium-worker`, `deep-worker`, and `frontend-worker`. It requires OpenCode `>= 1.18.18`.
 
 ## Architecture
 
@@ -21,6 +21,8 @@ User <-> Sergeant
 - **Frontend Worker** owns user-facing visual, interaction, and responsive design and the frontend implementation that delivers it. Non-visual technical work in frontend code still goes to a general worker.
 
 Sergeant selects the shortest reliable route rather than following a fixed pipeline. By default it may call `explorer`, `low-worker`, `medium-worker`, `frontend-worker`, and `oracle` directly; `deep-worker` requires approval through OpenCode's `ask` permission. Specialists cannot invoke other agents by default.
+
+Jester's definition is retained but fixed to `disable: true`. Sergeant handles intent and final review without Jester. The old `consult_jester` tool is no longer registered, and its permission entries can be removed from local configuration. Jester cannot be selected, mentioned, or dispatched through the plugin's chat and task paths; existing Jester sessions are preserved but cannot be continued through those paths, even with a different agent selected.
 
 ## Default agents
 
@@ -112,7 +114,7 @@ Priority is `ctrl+t` > TOML > agent frontmatter for `model` and `variant`; TOML 
 
 `prompt` must name a `.md` file. Relative paths resolve from the TOML directory and `~/` is expanded. An unreadable or invalid prompt path falls back to the bundled prompt. Missing, invalid, or unparsable TOML falls back to bundled prompts and the default permission matrix; invalid `model`/`variant` pairs fall back to agent frontmatter.
 
-Only the seven listed agent IDs are supported. Former `orchestrator` and `dispatcher` TOML entries are ignored with an unknown-agent warning; migrate their settings to `sergeant` and remove the old tables. Likewise, rename `low-fixer`, `medium-fixer`, and `deep-fixer` to `low-worker`, `medium-worker`, and `deep-worker` in TOML agent tables, task permission keys, and any separate OpenCode agent definitions. Remove obsolete agent stub files, keep `default_agent` set to `sergeant`, and preserve unrelated configuration. Restart OpenCode after updating the configuration.
+The seven active agent IDs and the disabled `jester` entry are supported. `[agents.jester]` still accepts `model`, `variant`, and `prompt`, but cannot change Jester's mode, visibility, disabled status, tools, or permissions. Former `orchestrator` and `dispatcher` TOML entries are ignored with an unknown-agent warning; migrate their settings to `sergeant` and remove the old tables. Likewise, rename `low-fixer`, `medium-fixer`, and `deep-fixer` to `low-worker`, `medium-worker`, and `deep-worker` in TOML agent tables, task permission keys, and any separate OpenCode agent definitions. Remove obsolete agent stub files, keep `default_agent` set to `sergeant`, and preserve unrelated configuration. Restart OpenCode after updating the configuration.
 
 ## Validation
 

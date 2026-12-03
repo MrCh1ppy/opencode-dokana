@@ -8,6 +8,7 @@ export const agentIds = [
   "deep-worker",
   "frontend-worker",
   "oracle",
+  "jester",
 ] as const
 
 export type AgentId = (typeof agentIds)[number]
@@ -93,10 +94,13 @@ export function validateToml(value: unknown): ValidationResult {
         issues.push({ level: "warning", message: `Invalid prompt path for ${id}; plugin default will be used` })
       }
     }
-    const permission = rawAgent.permission
-    if (permission !== undefined) {
-      if (isRecord(permission)) {
-        override.permission = permission
+    if (id === "jester") {
+      for (const key of ["mode", "hidden", "disable", "tools", "permission"]) {
+        if (Object.hasOwn(rawAgent, key)) issues.push({ level: "warning", message: `Fixed setting ignored: ${id}.${key}` })
+      }
+    } else if (rawAgent.permission !== undefined) {
+      if (isRecord(rawAgent.permission)) {
+        override.permission = rawAgent.permission
       } else {
         issues.push({ level: "warning", message: `Invalid permission table for ${id}; plugin defaults will be used` })
       }

@@ -4,6 +4,7 @@ export type Action = "allow" | "deny" | "ask"
 export type PermissionScalar = Action
 
 export const PERMISSION_KEYS = {
+  wildcard: "*",
   edit: "edit",
   bash: "bash",
   externalDirectory: "external_directory",
@@ -65,6 +66,7 @@ export const defaultPermissions = {
       "frontend-worker": "allow",
       oracle: "allow",
       "deep-worker": "ask",
+      jester: "deny",
     },
     skill: {
       "*": "deny",
@@ -158,6 +160,7 @@ export const defaultPermissions = {
       "customize-opencode": "allow",
     },
   },
+  jester: { "*": "deny" },
 } as const satisfies Readonly<Record<AgentId, DefaultPermission>>
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -170,7 +173,7 @@ function clonePermissionValue(value: PermissionValue): PermissionValue {
 
 function mergeTask(defaultTask: DefaultTaskValue | undefined, overrideTask: unknown): unknown {
   if (!isRecord(overrideTask)) return overrideTask
-  const defaults = isRecord(defaultTask) ? defaultTask : {}
+  const defaults = typeof defaultTask === "string" ? { "*": defaultTask } : defaultTask ?? {}
   const merged: Record<string, unknown> = {}
   if (TASK_KEYS.wildcard in defaults) merged[TASK_KEYS.wildcard] = defaults[TASK_KEYS.wildcard]
   if (TASK_KEYS.wildcard in overrideTask) merged[TASK_KEYS.wildcard] = overrideTask[TASK_KEYS.wildcard]
@@ -183,13 +186,46 @@ function mergeTask(defaultTask: DefaultTaskValue | undefined, overrideTask: unkn
   return merged
 }
 
+export function restrictJesterAccess(permission: PermissionObject, id?: string): PermissionObject {
+  if (id === "jester") return { ...defaultPermissions.jester }
+
+  // OpenCode matches `task *` against `task` without treating it as explicit
+  // opt-in to nested tasks when deriving permissions for a new child session.
+  const taskKey = Object.hasOwn(permission, "task") ? "task" : "task *"
+  // Drop the obsolete tool permission from existing configuration.
+  const { [taskKey]: _task, consult_jester: _consult, "consult_jester *": _consultAlias, ...rest } = permission
+  const entries = Object.entries(permission)
+  const taskIndex = entries.findIndex(([key]) => key === taskKey)
+  const taskRules = new Map<string, unknown>()
+  if (taskIndex !== -1) {
+    // Preserve later wildcard rules for unrelated task targets when moving the task rule to the end.
+    for (const [key, value] of entries.slice(taskIndex)) {
+      const selector = key.endsWith(" *") ? key.slice(0, -2) : key
+      if (!/^[task*?]+$/i.test(selector)) continue
+      const pattern = selector.replace(/\*+/g, ".*").replaceAll("?", ".")
+      if (!new RegExp(`^${pattern}$`, process.platform === "win32" ? "i" : "").test("task")) continue
+      for (const [pattern, action] of Object.entries(isRecord(value) ? value : { "*": value })) {
+        taskRules.delete(pattern)
+        taskRules.set(pattern, action)
+      }
+    }
+  }
+  taskRules.delete("jester")
+  const lastTaskRule = Array.from(taskRules).at(-1)
+  taskRules.set("jester", "deny")
+  // OpenCode takes the last matching rule, even if an earlier rule is more specific.
+  return {
+    ...rest,
+    [taskKey]: lastTaskRule?.[0] === "*" && lastTaskRule[1] === "deny" ? "deny" : Object.fromEntries(taskRules),
+  }
+}
+
 export function effectivePermission(id: AgentId, override?: PermissionOverride): PermissionObject {
-  const defaults = defaultPermissions[id]
+  const defaults: DefaultPermission = defaultPermissions[id]
   const result: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(defaults)) result[key] = clonePermissionValue(value)
-  if (override === undefined) return result
-  for (const [key, value] of Object.entries(override)) {
+  for (const [key, value] of Object.entries(override ?? {})) {
     result[key] = key === PERMISSION_KEYS.task ? mergeTask(defaults[PERMISSION_KEYS.task], value) : value
   }
-  return result
+  return restrictJesterAccess(result, id)
 }
