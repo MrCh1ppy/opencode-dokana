@@ -7,14 +7,15 @@ Migration: the direct coordinator previously named Sergeant is now Alfred; updat
 ## Architecture
 
 ```text
-User <-> Jester --native task--> Alfred
-User <-------------------------> Alfred  (direct entry)
-                                 |-- Oracle
-                                 |-- Explorer
-                                 |-- Low Worker
-                                 |-- Medium Worker
-                                 |-- Frontend Worker
-                                 `-- Deep Worker (ask)
+User <-> Jester / gemini-4-neon (high)
+         |-- native task --> Alfred / gpt-6.2-astra (medium)
+User <--------------------> Alfred / gpt-6.2-astra (medium)  (direct entry)
+                            |-- Oracle / gpt-6.2-astra (max)
+                            |-- Explorer / deepseek-flash (medium)
+                            |-- Low Worker / gpt-6.2-sol (medium)
+                            |-- Medium Worker / gpt-6.2-sol (high)
+                            |-- Frontend Worker / k3.1 (max)
+                            `-- Deep Worker / k3.1 (max, ask)
 ```
 
 - **Jester** clarifies intent and authorization with the user, hands work to Alfred, and reports the verified result. Its only tools are `question` and native `task` targeting Alfred.
