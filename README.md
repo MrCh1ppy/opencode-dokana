@@ -18,7 +18,7 @@ User <--------------------> Alfred / gpt-6.2-astra (medium)  (direct entry)
                             `-- Deep Worker / k3.1 (max, ask)
 ```
 
-- **Jester** clarifies intent and authorization with the user, hands work to Alfred, and reports the verified result. Its only tools are `question` and native `task` targeting Alfred.
+- **Jester** clarifies intent and authorization with the user, hands work to Alfred, and reports the verified result. Its only tools are `question`, native `task` targeting Alfred, and `interrupt_session` for descendant tasks.
 - **Alfred** coordinates work and routes directly to specialists. When selected directly, it also handles user interaction; when delegated to by Jester, it returns results and clarification needs to Jester.
 - **Oracle** is a read-only advisor for difficult technical judgment.
 - **Explorer** is a read-only evidence retriever.
@@ -50,8 +50,8 @@ The actual `model` and `variant` are chosen by `opencode-dokana.toml`; session-l
 
 | Agent | Default permission summary |
 | --- | --- |
-| `jester` | `question: allow`, `task.alfred: allow`, all other tools and task targets denied |
-| `alfred` | `edit: allow`, `bash: allow`, `external_directory: ask`, repository tools allowed, `task.*: deny`, `task.explorer/low-worker/medium-worker/frontend-worker/oracle: allow`, `task.deep-worker: ask` |
+| `jester` | `question: allow`, `task.alfred: allow`, `interrupt_session: allow`, all other tools and task targets denied |
+| `alfred` | `edit: allow`, `bash: allow`, `external_directory: ask`, `interrupt_session: allow`, repository tools allowed, `task.*: deny`, `task.explorer/low-worker/medium-worker/frontend-worker/oracle: allow`, `task.deep-worker: ask` |
 | `oracle` | Read-only tools allowed; `edit`, `bash`, `task`, and `interrupt_session`: deny |
 | `explorer` | Read-only tools and `bash`: allow; `task` and `interrupt_session`: deny |
 | `low-worker`, `medium-worker`, `deep-worker`, `frontend-worker` | `edit`, `bash`, and `external_directory`: allow; `task` and `interrupt_session`: deny; only `customize-opencode` and `ponytail` skills allowed |
@@ -60,7 +60,9 @@ Workers execute source-file edits under the orchestration responsibility rules. 
 
 ## Interrupting descendant tasks
 
-`interrupt_session({ task_id: string, reason?: string })` requests asynchronous cancellation of a descendant task. The target must not be the current session and its `parentID` chain must reach the caller. The tool verifies that chain with v1 `client.session.get`, then calls v1 `client.session.abort`. Success means the cancellation request was accepted; it does not confirm the task has stopped. By default, only Alfred has `interrupt_session: allow`; every other supported agent is denied.
+`interrupt_session({ task_id: string, reason?: string })` requests asynchronous cancellation of a descendant task. `task_id` is required. The target must not be the current session and its `parentID` chain must reach the caller. The tool verifies that chain with v1 `client.session.get`, then calls v1 `client.session.abort`. Success means the cancellation request was accepted; it does not confirm the task has stopped. By default, Jester and Alfred have `interrupt_session: allow`; every other supported agent is denied.
+
+Jester still calls Alfred in the foreground and waits for the result. While waiting, Jester cannot call `interrupt_session`, even if it already knows the `task_id`.
 
 The SDK client uses the plugin server URL and its configured authentication. When `OPENCODE_SERVER_PASSWORD` is set, OpenCode supplies HTTP Basic authentication with `OPENCODE_SERVER_USERNAME` (default `opencode`).
 

@@ -161,10 +161,11 @@ export const defaultPermissions = {
       "customize-opencode": "allow",
     },
   },
-  // User interaction only; Alfred handles execution and specialist routing.
+  // User-facing entry; Alfred handles execution and specialist routing.
   jester: {
     "*": "deny",
     question: "allow",
+    interrupt_session: "allow",
     task: { "*": "deny", alfred: "allow" },
   },
 } as const satisfies Readonly<Record<AgentId, DefaultPermission>>

@@ -27,7 +27,7 @@ test("the eight default permission matrices match the approved snapshot", () => 
     "deep-worker": { edit: "allow", bash: "allow", external_directory: "allow", task: "deny", interrupt_session: "deny", skill: { "*": "deny", "customize-opencode": "allow", ponytail: "allow" } },
     "frontend-worker": { edit: "allow", bash: "allow", external_directory: "allow", task: "deny", interrupt_session: "deny", skill: { "*": "deny", "customize-opencode": "allow", ponytail: "allow" } },
     oracle: { edit: "deny", bash: "deny", read: "allow", grep: "allow", glob: "allow", list: "allow", lsp: "allow", external_directory: "ask", task: "deny", interrupt_session: "deny", skill: { "*": "deny", "customize-opencode": "allow" } },
-    jester: { "*": "deny", question: "allow", task: { "*": "deny", alfred: "allow" } },
+    jester: { "*": "deny", question: "allow", interrupt_session: "allow", task: { "*": "deny", alfred: "allow" } },
   })
 })
 
@@ -75,7 +75,7 @@ test("invalid interrupt_session values pass through without plugin issues", () =
 
 test("interrupt_session merges independently except for jester's fixed permissions", () => {
   for (const id of agentIds) {
-    expect(effectivePermission(id, { interrupt_session: "ask" }).interrupt_session).toBe(id === "jester" ? undefined : "ask")
+    expect(effectivePermission(id, { interrupt_session: "ask" }).interrupt_session).toBe(id === "jester" ? "allow" : "ask")
   }
 })
 
@@ -118,7 +118,7 @@ test("route restrictions outrank exact and wildcard permission overrides", () =>
     const permission = effectivePermission(id, override)
     if (id === "jester") {
       expect(permission).toEqual(defaultPermissions.jester)
-      expect(Object.keys(permission)).toEqual(["*", "question", "task"])
+      expect(Object.keys(permission)).toEqual(["*", "question", "interrupt_session", "task"])
       expect(Object.keys(permission.task as object)).toEqual(["*", "alfred"])
       continue
     }

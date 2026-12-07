@@ -50,6 +50,7 @@ test("the config hook enables both entry points without changing the user's defa
       "[agents.jester.permission]",
       "\"*\" = \"allow\"",
       "read = \"allow\"",
+      "interrupt_session = \"deny\"",
     ].join("\n"))
     process.env.HOME = home
 
@@ -119,7 +120,7 @@ test("the config hook enables both entry points without changing the user's defa
     })
     expect(cfg.agent?.jester).toMatchObject({
       hidden: false, mode: "primary", disable: false, model: "openai/custom-model", variant: "medium",
-      permission: { "*": "deny", question: "allow", task: { "*": "deny", alfred: "allow" } },
+      permission: { "*": "deny", question: "allow", interrupt_session: "allow", task: { "*": "deny", alfred: "allow" } },
     })
     expect(cfg.agent?.jester?.tools).toBeUndefined()
     const workerPermission = cfg.agent?.["low-worker"]?.permission as Record<string, unknown>
