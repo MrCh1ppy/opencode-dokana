@@ -15,6 +15,19 @@
         "@opencode/plugin": "2.5.1",
       },
     },
+    "packages/profiles": {
+      "name": "@mrch1ppy/dokana-profiles",
+      "version": "0.1.0",
+      "dependencies": {
+        "@opencode/plugin": "2.5.1",
+      },
+      "devDependencies": {
+        "@types/node": "26.6.12",
+      },
+      "peerDependencies": {
+        "@mrch1ppy/dokana-core": "^0.1.0",
+      },
+    },
   },
   "packages": {
     "@ai-sdk/provider": ["@ai-sdk/provider@3.0.19", "https://registry.npmmirror.com/@ai-sdk/provider/-/provider-3.0.19.tgz", { "dependencies": { "json-schema": "^0.4.0" } }, "sha512-5lWq7zSfRaU5ylDESn3sDQjgGl2AI1vjZKO/6JY3aFW70ct4zcP1kN+ZUYOuTXr28fVsYbyu2YFhddLdIgQFZQ=="],
@@ -78,6 +91,8 @@
     "@isaacs/string-locale-compare": ["@isaacs/string-locale-compare@1.1.0", "https://registry.npmmirror.com/@isaacs/string-locale-compare/-/string-locale-compare-1.1.0.tgz", {}, "sha512-SQ7Kzhh9+D+ZW9MA0zkYv3VXhIDNx+LzM6EJ+/65I3QY+enU6Itte7E5XX7EWrqLW2FN4n06GWzBnPoC3th2aQ=="],
 
     "@mrch1ppy/dokana-core": ["@mrch1ppy/dokana-core@workspace:packages/core"],
+
+    "@mrch1ppy/dokana-profiles": ["@mrch1ppy/dokana-profiles@workspace:packages/profiles"],
 
     "@npmcli/agent": ["@npmcli/agent@4.0.2", "https://registry.npmmirror.com/@npmcli/agent/-/agent-4.0.2.tgz", { "dependencies": { "agent-base": "^7.1.0", "http-proxy-agent": "^7.0.0", "https-proxy-agent": "^7.0.1", "lru-cache": "^11.2.1", "socks-proxy-agent": "^8.0.3" } }, "sha512-EUEuWAxnL07Sp5/iC/1X6Xj+XThUvnbei9zfRWZdEXa7lss9RTHMhAHBeg+MZ5To9s/gGaSI+UwZTPdYMvKSeg=="],
 

@@ -1,0 +1,13 @@
+{
+  "name": "@mrch1ppy/dokana-profiles",
+  "version": "0.1.0",
+  "description": "Dokana role defaults for OpenCode 2.5.1",
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "files": ["src", "prompts", "skills", "README.md", "LICENSE"],
+  "license": "MIT",
+  "engines": { "opencode": "2.5.1" },
+  "peerDependencies": { "@mrch1ppy/dokana-core": "^0.1.0" },
+  "dependencies": { "@opencode/plugin": "2.5.1" },
+  "devDependencies": { "@types/node": "26.6.12" }
+}

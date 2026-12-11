@@ -3,9 +3,9 @@
   "private": true,
   "workspaces": ["packages/*"],
   "scripts": {
-    "typecheck": "tsc -p packages/core",
+    "typecheck": "tsc -p packages/core && tsc -p packages/profiles",
     "test": "bun test packages/core/tests",
-    "test:integration": "python3 packages/core/tests/runtime.py"
+    "test:integration": "python3 packages/core/tests/runtime.py && python3 packages/profiles/tests/runtime.py"
   },
   "devDependencies": {
     "typescript": "7.0.2"
