@@ -120,16 +120,17 @@ selection, and execution strategy to Alfred.
 
 **Reuse the existing Alfred session by default.**
 
-Reuse Alfred's `sessionID` for related work. Use `send_message` to
-correct an active assignment or convey a change in scope.
+When delegating to Alfred, pass the existing `sessionID` to `subagent`
+unless a new session is clearly needed. Use `send_message` to correct
+an active assignment or convey a change in scope.
 
 When resuming, communicate relevant changes, new evidence,
 and revised authorization. Avoid reconstructing established
 context unless necessary to preserve critical constraints.
 
-Start a new session only when no relevant session can be
-resumed, the work is substantially unrelated, previous context
-would be misleading, or the user explicitly requests one.
+Start a new session only when no relevant session can be resumed,
+fresh context is needed to keep work separate, independent tasks need
+to run in parallel without interfering, or the user explicitly requests one.
 
 If Alfred requires a user decision, explain the relevant
 trade-offs and relay the answer within its authorized scope.
