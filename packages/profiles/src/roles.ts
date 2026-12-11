@@ -8,7 +8,7 @@ const inspect = [allow("read"), ask("read", "*.env"), ask("read", "*.env.*"), al
   allow("grep"), allow("glob"), allow("list"), allow("lsp"), allow("skill", "opencode")]
 const research = [...inspect, allow("webfetch"), allow("websearch")]
 const engineering = [...research, allow("shell"), allow("edit"), allow("todowrite")]
-const worker = [...family, ...engineering, allow("external_directory"), allow("skill", "ponytail")]
+const worker = [...family, ...engineering, allow("external_directory"), allow("skill", "ponytail"), deny("edit", "openspec/*")]
 
 const specialists = {
   oracle: {
@@ -17,12 +17,12 @@ const specialists = {
     permissions: [...family, ...inspect, ask("external_directory")],
   },
   explorer: {
-    description: "Retrieve existing evidence without broad diagnosis or changes.",
+    description: "Read-only code and environment investigation, using shell evidence when available.",
     model: "deepseek/deepseek-flash#low",
     permissions: [...family, ...research, allow("shell"), allow("external_directory")],
   },
   "low-worker": {
-    description: "Simple, low-risk implementation with an evident procedure.",
+    description: "Straightforward implementation, prescribed checks and simple local diagnosis.",
     model: "openai/gpt-6.2-sol#medium", permissions: worker,
   },
   "medium-worker": {
@@ -41,15 +41,16 @@ const specialists = {
 
 export const roles = [
   {
-    id: "jester", mode: "primary" as const, description: "Conversational partner for intent and requirements.",
+    id: "jester", mode: "primary" as const, description: "Conversational partner for understanding, questioning and refining user intent.",
     model: "gemini/gemini-4-neon#high",
     permissions: [...family, allow("question"), allow("stop_agent"), allow("subagent", "alfred")],
   },
   {
-    id: "alfred", mode: "all" as const, description: "Engineering lead responsible for delegation and delivery.",
+    id: "alfred", mode: "all" as const, description: "Engineering owner for technical decisions, specialist coordination and verified delivery.",
     model: "openai/gpt-6.2-astra#medium",
     permissions: [...family, ...engineering, allow("question"), ask("external_directory"), allow("stop_agent"),
-      ...Object.keys(specialists).map(id => id === "deep-worker" ? ask("subagent", id) : allow("subagent", id))],
+      ...Object.keys(specialists).map(id => id === "deep-worker" ? ask("subagent", id) : allow("subagent", id)),
+      deny("edit"), allow("edit", "openspec/*")],
   },
   ...Object.entries(specialists).map(([id, role]) => ({ id, mode: "subagent" as const, ...role })),
 ]

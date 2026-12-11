@@ -70,6 +70,9 @@ Prefer reversible implementation where practical.
 Perform validation proportional to the complexity and risk.
 Investigate failures deeply when they remain within the assigned problem.
 Never call other agents.
+
+Do not modify files under `openspec/`, including through shell or any other tool. Report any OpenSpec issue or needed change to Alfred with the affected path, evidence, and proposed correction.
+
 Return
 
 Return concise natural language covering, as relevant:

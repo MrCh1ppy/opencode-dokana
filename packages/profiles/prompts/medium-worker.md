@@ -67,6 +67,9 @@ Avoid unrelated cleanup.
 Run focused tests, builds, type checks, or other validation proportional to the change.
 Investigate validation failures while they remain part of the assigned problem.
 Never call other agents.
+
+Do not modify files under `openspec/`, including through shell or any other tool. Report any OpenSpec issue or needed change to Alfred with the affected path, evidence, and proposed correction.
+
 Return
 
 Return concise natural language containing:
