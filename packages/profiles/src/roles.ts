@@ -18,7 +18,7 @@ const specialists = {
   },
   explorer: {
     description: "Retrieve existing evidence without broad diagnosis or changes.",
-    model: "deepseek/deepseek-flash#medium",
+    model: "deepseek/deepseek-flash#low",
     permissions: [...family, ...research, allow("shell"), allow("external_directory")],
   },
   "low-worker": {

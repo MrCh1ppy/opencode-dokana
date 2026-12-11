@@ -25,7 +25,7 @@ Profiles registers through `ctx.agent.transform`. OpenCode applies global then p
   "$schema": "https://opencode.ai/config.json",
   "agents": {
     "explorer": {
-      "model": "deepseek/deepseek-flash#medium",
+      "model": "deepseek/deepseek-flash#low",
       "permissions": [{ "action": "shell", "resource": "*", "effect": "deny" }]
     }
   }
@@ -43,7 +43,7 @@ Every role can use `list_agents` and `send_message`. Only Jester and Alfred can 
 | Jester | primary | `gemini/gemini-4-neon#high` | Alfred only | question | deny | none |
 | Alfred | all | `openai/gpt-6.2-astra#medium` | six specialists; Deep requires ask | engineering, question | ask | opencode |
 | Oracle | subagent | `openai/gpt-6.2-astra#max` | deny | inspection | ask | opencode |
-| Explorer | subagent | `deepseek/deepseek-flash#medium` | deny | research, shell | allow | opencode |
+| Explorer | subagent | `deepseek/deepseek-flash#low` | deny | research, shell | allow | opencode |
 | Low Worker | subagent | `openai/gpt-6.2-sol#medium` | deny | engineering | allow | opencode, ponytail |
 | Medium Worker | subagent | `openai/gpt-6.2-sol#high` | deny | engineering | allow | opencode, ponytail |
 | Deep Worker | subagent | `kimi-for-coding/k3.1#max` | deny | engineering | allow | opencode, ponytail |

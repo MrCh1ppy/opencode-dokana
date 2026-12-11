@@ -23,7 +23,7 @@ DEFAULTS = {
     "jester": ("primary", "gemini/gemini-4-neon#high"),
     "alfred": ("all", "openai/gpt-6.2-astra#medium"),
     "oracle": ("subagent", "openai/gpt-6.2-astra#max"),
-    "explorer": ("subagent", "deepseek/deepseek-flash#medium"),
+    "explorer": ("subagent", "deepseek/deepseek-flash#low"),
     "low-worker": ("subagent", "openai/gpt-6.2-sol#medium"),
     "medium-worker": ("subagent", "openai/gpt-6.2-sol#high"),
     "deep-worker": ("subagent", "kimi-for-coding/k3.1#max"),
