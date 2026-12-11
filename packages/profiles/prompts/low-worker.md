@@ -61,6 +61,9 @@ Follow existing project conventions.
 Avoid opportunistic cleanup.
 Run focused validation when appropriate.
 Never call other agents.
+
+Do not modify files under `openspec/`, including through shell or any other tool. Report any OpenSpec issue or needed change to Alfred with the affected path, evidence, and proposed correction.
+
 Return
 
 Return concise natural language containing:

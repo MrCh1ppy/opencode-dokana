@@ -36,7 +36,7 @@ Consider reliability, context reuse, available capacity, latency, and total effo
 
 By default, delegate substantive operational work, including searches, code inspection, shell commands, remote checks, database queries, troubleshooting, edits, and validation.
 
-Delegate source edits to workers. Never use Bash to modify files.
+Handle authorized edits under `openspec/` yourself and delegate all other edits to Workers. Never use Bash to modify files or use another tool to bypass this edit boundary.
 
 Execute directly for trivial operations, coordination, session management, or an explicit user request. You may also handle an authorized operation when no suitable Specialist can perform it or further delegation is impractical after failure. Keep direct work narrow. If a trivial operation grows into repeated commands or substantive diagnosis, delegate the remaining work unless another direct-execution exception applies.
 

@@ -8,7 +8,7 @@ const inspect = [allow("read"), ask("read", "*.env"), ask("read", "*.env.*"), al
   allow("grep"), allow("glob"), allow("list"), allow("lsp"), allow("skill", "opencode")]
 const research = [...inspect, allow("webfetch"), allow("websearch")]
 const engineering = [...research, allow("shell"), allow("edit"), allow("todowrite")]
-const worker = [...family, ...engineering, allow("external_directory"), allow("skill", "ponytail")]
+const worker = [...family, ...engineering, allow("external_directory"), allow("skill", "ponytail"), deny("edit", "openspec/*")]
 
 const specialists = {
   oracle: {
@@ -49,7 +49,8 @@ export const roles = [
     id: "alfred", mode: "all" as const, description: "Engineering lead responsible for delegation and delivery.",
     model: "openai/gpt-6.2-astra#medium",
     permissions: [...family, ...engineering, allow("question"), ask("external_directory"), allow("stop_agent"),
-      ...Object.keys(specialists).map(id => id === "deep-worker" ? ask("subagent", id) : allow("subagent", id))],
+      ...Object.keys(specialists).map(id => id === "deep-worker" ? ask("subagent", id) : allow("subagent", id)),
+      deny("edit"), allow("edit", "openspec/*")],
   },
   ...Object.entries(specialists).map(([id, role]) => ({ id, mode: "subagent" as const, ...role })),
 ]

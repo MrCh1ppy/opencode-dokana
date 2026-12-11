@@ -50,6 +50,7 @@ Every role can use `list_agents` and `send_message`. Only Jester and Alfred can 
 | Frontend Worker | subagent | `kimi-for-coding/k3.1#max` | deny | engineering | allow | opencode, ponytail |
 
 - **Inspection**: `read`, `glob`, `grep`, and `list`/`lsp` where provided. Reading `*.env` or `*.env.*` asks, except `*.env.example`. **Research** adds `webfetch` and `websearch`. **Engineering** adds `shell`, `edit` and `todowrite`. An allowed action does not install a tool.
+- **Engineering edit limits**: Alfred can edit only `openspec/*`; Workers can edit elsewhere but must report OpenSpec issues to Alfred rather than modify those files. Prompts forbid using shell or other tools to bypass these limits; shell permissions are unchanged.
 - `edit` covers `write`, `patch` and the native worktree removal tool. Disabling Code Mode exposes otherwise eligible tools directly; it does not split shared permission keys. Explorer's unrestricted shell preserves V1 behavior: read-only use is a prompt instruction, not an OS sandbox. An approved shell runs with the user's OS privileges.
 - Workers raise questions to Alfred via Core. Only Alfred and Jester have the user-facing `question` tool. Alfred's permissions are identical in direct and delegated sessions; the prompt distinguishes the intended recipient.
 - The archived `customize-opencode` intent maps to the native `opencode` skill. Ponytail uses native skill registration and `skill` approval. The skill itself is available in the host registry; other host roles with skill access may also load it.
