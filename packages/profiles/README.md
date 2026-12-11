@@ -2,6 +2,17 @@
 
 Eight native OpenCode agents for conversation, engineering coordination and specialist work. Profiles registers agent defaults and the Ponytail skill. Core supplies the family tools. OpenCode owns delegation, approval, session history and completion reports.
 
+## Role responsibilities
+
+| Role | Responsibility |
+|---|---|
+| Jester | Discuss, clarify, challenge assumptions and answer the user. Resolve or aggregate questions from Alfred using established context; ask the user when their information, judgment or authorization is needed. |
+| Alfred | Own technical decisions, specialist selection, execution dependencies, evidence review and engineering delivery. |
+| Explorer | Investigate code and the environment, including read-only shell inspection, and return facts with their sources and limits. |
+| Low Worker | Perform straightforward implementation, prescribed checks and simple local diagnosis. Escalate when the work needs substantial reasoning. |
+
+Calling Alfred does not make Jester the engineering coordinator. Jester carries the user's intent and relevant corrections; Alfred organizes the work. Explorer and Workers can share shell access while serving different purposes. Role prompts describe work and evidence without requiring agents to manage engine lifecycle states.
+
 ## Install and select an entry
 
 For a checkout of this branch, run `bun install --frozen-lockfile` at its root. In the consuming project's `opencode.jsonc`, use the two package **directories**:
@@ -18,21 +29,22 @@ The peer dependency describes compatibility; it does not activate Core. Profiles
 
 ## Native overrides
 
-Profiles registers through `ctx.agent.transform`. OpenCode applies global then project configuration after plugin defaults. Later scalar values replace earlier ones; permission lists append and the last matching rule wins. Users can deliberately widen or narrow these defaults, change `system`, or remove a role with `disabled`. There is no independent topology enforcer. Example (project `opencode.jsonc`):
+Profiles registers through `ctx.agent.transform`. OpenCode applies global then project configuration after plugin defaults. Later scalar values replace earlier ones; permission lists append and the last matching rule wins. Users can deliberately widen or narrow these defaults, change `system`, or remove a role with `disabled`. There is no independent topology enforcer. Example: select Explorer's model while retaining its default tool permissions (project `opencode.jsonc`):
 
 ```jsonc
 {
   "$schema": "https://opencode.ai/config.json",
   "agents": {
     "explorer": {
-      "model": "deepseek/deepseek-flash#low",
-      "permissions": [{ "action": "shell", "resource": "*", "effect": "deny" }]
+      "model": "deepseek/deepseek-flash#low"
     }
   }
 }
 ```
 
 `#variant` selects the provider's configured thinking variant. The named providers, models and variants must be available in your OpenCode installation. Agent preferences do not forcibly change the model stored in an existing session.
+
+Explorer already allows `shell` in the plugin defaults. A global or project override such as `{"action":"shell","resource":"*","effect":"deny"}` still disables it. Remove that rule at its configuration source to restore the default; updating the plugin or its prompts does not remove user overrides. Overrides of `system` also replace the role prompt.
 
 ## Default permission matrix
 
@@ -64,7 +76,9 @@ Verified: eight native roles and variants, prompt contents, default entry, proje
 
 Independent review identified the depth prerequisite, user-facing Worker questions, Explorer shell access, shared `edit` scope and native override precedence. Installation documents the prerequisite; worker questions now go to Alfred; runtime tests and the matrix cover the remaining boundaries. Real commercial model output, actual reasoning effort, TUI approval clicks and OS isolation were not verified.
 
-### Size and dependencies
+### M2 baseline size and dependencies
+
+These are the original M2 measurements, retained as a historical baseline. Later role description and prompt revisions are not included in the counts below.
 
 Profiles: 33 lines of registration and 55 lines of static role definitions; Core: 173 production lines. The new runtime test is 204 lines, in addition to Core's 353 test lines. Both suites passed against the source packages. The Profiles suite also passed against an extracted `npm pack` artifact with the workspace SDK dependency available. Runtime dependency: `@opencode/plugin@2.5.1`; peer: `@mrch1ppy/dokana-core@^0.1.0`; development: `@types/node@26.6.12` and workspace `typescript@7.0.2`. Tests use Bun and Python with `requests`, reusing Core's model fixture.
 
