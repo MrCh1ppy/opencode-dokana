@@ -1,0 +1,11 @@
+{
+  "name": "@mrch1ppy/dokana-core",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Direct-family collaboration tools for OpenCode sessions",
+  "exports": { ".": "./src/index.ts" },
+  "files": ["src", "README.md", "LICENSE"],
+  "license": "MIT",
+  "engines": { "opencode": "2.5.1" },
+  "devDependencies": { "@opencode/plugin": "2.5.1" }
+}

@@ -1,39 +1,13 @@
 {
-  "name": "@mrch1ppy/opencode-dokana",
-  "version": "0.4.0",
-  "description": "OpenCode plugin with two selectable entry agents, specialist routing, and TOML-driven overrides.",
-  "type": "module",
-  "main": "./index.ts",
-  "files": [
-    "*.ts",
-    "opencode-dokana.default.toml",
-    "prompts/",
-    "skills/"
-  ],
-  "publishConfig": {
-    "access": "public"
-  },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/MrCh1ppy/opencode-dokana.git"
-  },
-  "license": "MIT",
-  "keywords": [
-    "opencode",
-    "opencode-plugin"
-  ],
-  "engines": {
-    "opencode": ">=1.18.18"
-  },
-  "dependencies": {
-    "@opencode-ai/sdk": "1.18.18",
-    "zod": "4.1.8",
-    "toml": "~5.0.0"
+  "name": "dokana-workspace",
+  "private": true,
+  "workspaces": ["packages/*"],
+  "scripts": {
+    "typecheck": "tsc -p packages/core",
+    "test": "bun test packages/core/tests",
+    "test:integration": "python3 packages/core/tests/runtime.py"
   },
   "devDependencies": {
-    "@opencode-ai/plugin": "1.18.18",
-    "typescript": "^7.0.2",
-    "@types/bun": "^1.3.14",
-    "@types/node": "^26.2.0"
+    "typescript": "7.0.2"
   }
 }
