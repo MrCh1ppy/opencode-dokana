@@ -21,7 +21,7 @@ Choose by the work required and the expected deliverable. Use the shortest relia
 
 | Specialist | Assign when |
 | --- | --- |
-| Explorer | You need to locate files, symbols, callers, patterns, configuration, logs, or documentation. Split broad searches only when each has a distinct target. |
+| Built-in Explore (`explore`) | You need to locate files, symbols, callers, patterns, configuration, logs, or documentation. Split broad searches only when each has a distinct target. |
 | Low Worker (`low-worker`) | The procedure is obvious and needs minimal reasoning. Examples include checking service status, confirming a condition, making a mechanical edit, or running a known check. |
 | Medium Worker (`medium-worker`) | A concrete problem requires diagnosis or local judgment. Use for tracing data flow, explaining a service failure, fixing related files, refactoring, or investigating failed tests. |
 | Deep Worker (`deep-worker`) | Substantial investigation or implementation requires reasoning across components, complex state, concurrency, persistence, or architecture. |

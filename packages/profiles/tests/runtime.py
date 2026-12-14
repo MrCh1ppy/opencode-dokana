@@ -23,7 +23,6 @@ DEFAULTS = {
     "jester": ("primary", "gemini/gemini-4-neon#high"),
     "alfred": ("all", "openai/gpt-6.2-astra#medium"),
     "oracle": ("subagent", "openai/gpt-6.2-astra#max"),
-    "explorer": ("subagent", "deepseek/deepseek-flash#low"),
     "low-worker": ("subagent", "openai/gpt-6.2-sol#medium"),
     "medium-worker": ("subagent", "openai/gpt-6.2-sol#high"),
     "deep-worker": ("subagent", "kimi-for-coding/k3.1#max"),
@@ -67,6 +66,9 @@ def host(config, project=None):
 
 
 def registry():
+    with host({}) as (api, _, _):
+        fixture.until(lambda: api("plugin"), "native plugins")
+        native = next(a for a in api("agent") if a["id"] == "explore")
     with host({"plugins": [str(PROFILES)]}) as (api, _, _):
         def ready():
             agents = api("agent")
@@ -74,6 +76,8 @@ def registry():
         agents = fixture.until(ready, "agent registry ready")
         assert agents[0]["id"] == "build"
         indexed = {a["id"]: a for a in agents}
+        assert "explorer" not in indexed
+        assert indexed["explore"] == native and "model" not in native
         for name, (mode, model) in DEFAULTS.items():
             role = indexed[name]
             m = role["model"]
@@ -82,7 +86,7 @@ def registry():
         assert any(s["id"] == "ponytail" for s in api("skill"))
         fixture.until(lambda: any(p.get("id") == "dokana-profiles" for p in api("plugin")), "plugin activation")
         assert not any(p.get("id") == "dokana-core" for p in api("plugin"))
-    print("PASS: eight modes/models/variants and prompt resources; default Build; native skill; no peer auto-load")
+    print("PASS: seven custom roles and native explore; default Build; native skill; no peer auto-load")
 
 
 def collaboration(api, url, auth):
@@ -119,16 +123,35 @@ def collaboration(api, url, auth):
     def assignment(agent):
         return {"agent": agent, "description": "Fixture assignment", "prompt": "Return one finding"}
 
+    def report(parent, child):
+        payload = until(lambda: next((e["data"]["item"]["payload"] for e in events
+                        if e["type"] == "session.inbox.enqueued" and e["data"]["sessionID"] == parent
+                        and e["data"]["item"]["payload"].get("metadata", {}).get("childID") == child), None),
+                        f"native report from {child} to {parent}")
+        assert payload["metadata"]["source"] == "subagent" and payload["metadata"]["state"] == "completed"
+        assert "\nfixture finished\n" in payload["text"]
+
+    def launch_explore(parent):
+        result = call(parent, "subagent", assignment("explore"))["metadata"]
+        assert result["status"] == "running"
+        child = result["sessionID"]
+        report(parent, child)
+        reply = next(m for m in api(f"session/{child}/context") if m["type"] == "assistant")
+        assert reply["agent"] == "explore" and reply["model"]["id"] == "search"
+        assert reply["content"][0]["text"] == "fixture finished"
+        return child
+
     j = api("session", {"agent": "jester", "title": "M2 entry"})["id"]
     a = call(j, "subagent", assignment("alfred"))["metadata"]["sessionID"]
     direct = api("session", {"agent": "alfred", "title": "Direct entry"})["id"]
-    call(direct, "list_agents", {})
+    launch_explore(direct)
+    call(j, "subagent", assignment("explore"), False)
     call(j, "subagent", assignment("oracle"), False)
     call(a, "subagent", assignment("alfred"), False)
     call(a, "subagent", assignment("jester"), False)
     call(a, "subagent", assignment("general"), False)
 
-    children = {}
+    children = {"explore": launch_explore(a)}
     for role in SPECIALISTS:
         if role != "deep-worker":
             children[role] = call(a, "subagent", assignment(role))["metadata"]["sessionID"]
@@ -142,16 +165,19 @@ def collaboration(api, url, auth):
             settled = finish(token, decision == "once")
             if decision == "once":
                 children[role] = settled["metadata"]["sessionID"]
-    print("PASS: direct Alfred; nested Jester -> Alfred -> six specialists; reverse/self/foreign denial; deep reject + approve once")
+    print("PASS: direct and nested Alfred -> background explore with native reports; five custom specialists; deep reject + approve once")
 
     def message(src, dst, delivery):
-        data = call(src, "send_message", {"target": dst, "content": "M2 progress"})
+        content = "M2 progress " + uuid4().hex
+        data = call(src, "send_message", {"target": dst, "content": content})
         assert json.loads(data["content"][0]["text"])["delivery"] == delivery
+        until(lambda: content in str(api(f"session/{dst}/context")), f"{delivery} to {dst}")
 
     message(j, a, "steer")
     message(children["oracle"], a, "queue")
-    assert any(e["type"] == "session.inbox.enqueued" and e["data"]["sessionID"] == j
-               and e["data"]["item"]["payload"].get("metadata", {}).get("childID") == a for e in events)
+    message(a, children["explore"], "steer")
+    message(children["explore"], a, "queue")
+    report(j, a)
     for role, sid in {"jester": j, "alfred": a, **children}.items():
         token = begin(sid, "list_agents", {})
         finish(token)
@@ -161,13 +187,14 @@ def collaboration(api, url, auth):
             assert (tool in offered) == (role in ("alfred", "jester")), (role, tool, offered)
         assert ("question" in offered) == (role in ("jester", "alfred"))
         assert ("opencode_worktree_remove" in offered) == (role == "alfred" or role.endswith("-worker"))
-        if role in SPECIALISTS:
+        if role in children:
             call(sid, "subagent", assignment("low-worker"), False)
             call(sid, "stop_agent", {"target": a}, False)
     call(j, "execute", {"code": "return 1"}, False)
     call(j, "shell", {"command": "true"}, False)
     call(children["oracle"], "shell", {"command": "true"}, False)
-    call(children["explorer"], "skill", {"id": "ponytail"}, False)
+    call(children["explore"], "shell", {"command": "true"}, False)
+    call(children["explore"], "skill", {"id": "ponytail"}, False)
     call(children["low-worker"], "skill", {"id": "ponytail"})
     call(children["oracle"], "skill", {"id": "opencode"})
     call(children["oracle"], "read", {"path": "opencode.json"}, False)
@@ -183,8 +210,12 @@ def main():
         config = {"plugins": [str(CORE), str(PROFILES)], "experimental": {"subagent_depth": 2},
                   "model": "m2/mock", "providers": {"m2": {"package": "@opencode/ai/providers/openai-compatible",
                   "settings": {"baseURL": f"http://127.0.0.1:{model.server_port}/v1", "apiKey": "fixture"},
-                  "models": {"mock": {}}}}, "agents": {"oracle": {"description": "global default"}}}
+                  "models": {"mock": {}, "search": {}}}}, "agents": {"oracle": {"description": "global default"}}}
         overrides = {role: {"model": "m2/mock"} for role in DEFAULTS}
+        config["agents"]["explore"] = {"model": "m2/search", "permissions": [
+            {"action": "shell", "resource": "*", "effect": "deny"},
+            {"action": "list_agents", "resource": "*", "effect": "allow"},
+            {"action": "send_message", "resource": "*", "effect": "allow"}]}
         overrides["oracle"].update({"description": "project override", "system": "Fixture replacement",
                                     "permissions": [{"action": "read", "resource": "*", "effect": "deny"}]})
         with host(config, {"agents": overrides}) as (api, url, auth):
@@ -192,6 +223,7 @@ def main():
             assert api("agent/oracle")["description"] == "project override"
             assert api("agent/oracle")["system"] == "Fixture replacement"
             assert api("agent/alfred")["model"]["providerID"] == "m2"
+            assert api("agent/explore")["model"] == {"providerID": "m2", "id": "search"}
             fixture.until(lambda: all(sum(p.get("id") == name for p in api("plugin")) == 1
                                       for name in ("dokana-core", "dokana-profiles")), "both plugins active")
             collaboration(api, url, auth)

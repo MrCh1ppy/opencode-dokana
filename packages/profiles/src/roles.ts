@@ -16,11 +16,6 @@ const specialists = {
     model: "openai/gpt-6.2-astra#max",
     permissions: [...family, ...inspect, ask("external_directory")],
   },
-  explorer: {
-    description: "Retrieve existing evidence without broad diagnosis or changes.",
-    model: "deepseek/deepseek-flash#low",
-    permissions: [...family, ...research, allow("shell"), allow("external_directory")],
-  },
   "low-worker": {
     description: "Simple, low-risk implementation with an evident procedure.",
     model: "openai/gpt-6.2-sol#medium", permissions: worker,
@@ -49,6 +44,7 @@ export const roles = [
     id: "alfred", mode: "all" as const, description: "Engineering lead responsible for delegation and delivery.",
     model: "openai/gpt-6.2-astra#medium",
     permissions: [...family, ...engineering, allow("question"), ask("external_directory"), allow("stop_agent"),
+      allow("subagent", "explore"),
       ...Object.keys(specialists).map(id => id === "deep-worker" ? ask("subagent", id) : allow("subagent", id)),
       deny("edit"), allow("edit", "openspec/*")],
   },
