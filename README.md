@@ -2,7 +2,7 @@
 
 [Dokana Core](packages/core/README.md) adds three collaboration tools to OpenCode 2.5.1: `list_agents`, `send_message` and `stop_agent`. Use the built-in `subagent` tool to create or resume a child. OpenCode owns the sessions, messages, execution and completion reports.
 
-[Dokana Profiles](packages/profiles/README.md) adds eight native roles, their prompts, permission defaults and the Ponytail skill. Core can be used alone. For the full organization, explicitly load both package directories and set `experimental.subagent_depth` to `2`; see the [installation example and permission matrix](packages/profiles/README.md). V1 is archived in `legacy/v1`, outside the workspace.
+[Dokana Profiles](packages/profiles/README.md) adds seven native roles, their prompts, permission defaults and the Ponytail skill; Alfred can also delegate directly to OpenCode's built-in `explore`. Core can be used alone. For the full organization, explicitly load both package directories and set `experimental.subagent_depth` to `2`; see the [installation example and permission matrix](packages/profiles/README.md). V1 is archived in `legacy/v1`, outside the workspace.
 
 ## Development
 

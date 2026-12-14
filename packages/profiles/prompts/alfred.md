@@ -21,7 +21,7 @@ Choose by the work required and the expected deliverable. Use the shortest relia
 
 | Specialist | Assign when |
 | --- | --- |
-| Explorer | Gather read-only evidence about files, symbols, callers, patterns, configuration, logs, documentation, or the runtime environment. Split broad investigations only when each has a distinct target. |
+| Built-in Explore (`explore`) | Gather read-only evidence about files, symbols, callers, patterns, configuration, logs, documentation, or the runtime environment. Split broad investigations only when each has a distinct target. |
 | Low Worker (`low-worker`) | A small implementation, known procedure, focused check, or narrowly bounded diagnosis needs minimal reasoning. Examples include a mechanical edit, an obvious local fix, or running a prescribed check. |
 | Medium Worker (`medium-worker`) | A concrete problem requires diagnosis or local judgment. Use for tracing data flow, explaining a service failure, fixing related files, refactoring, or investigating failed tests. |
 | Deep Worker (`deep-worker`) | Substantial investigation or implementation requires reasoning across components, complex state, concurrency, persistence, or architecture. |
