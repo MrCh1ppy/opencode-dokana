@@ -90,6 +90,8 @@ def registry():
             m = role["model"]
             assert (role["mode"], f"{m['providerID']}/{m['id']}#{m['variant']}") == (mode, model)
             assert role["system"] == (PROFILES / "prompts" / f"{name}.md").read_text()
+            assert "send_message" not in role["system"]
+            assert not any(p["action"] == "send_message" for p in role["permissions"])
         assert any(s["id"] == "ponytail" for s in api("skill"))
         fixture.until(lambda: any(p.get("id") == "dokana-profiles" for p in api("plugin")), "plugin activation")
         assert not any(p.get("id") == "dokana-core" for p in api("plugin"))
@@ -174,22 +176,15 @@ def collaboration(api, url, auth):
                 children[role] = settled["metadata"]["sessionID"]
     print("PASS: direct and nested Alfred -> background explore with native reports; five custom specialists; deep reject + approve once")
 
-    def message(src, dst, delivery):
-        content = "M2 progress " + uuid4().hex
-        data = call(src, "send_message", {"target": dst, "content": content})
-        assert json.loads(data["content"][0]["text"])["delivery"] == delivery
-        until(lambda: content in str(api(f"session/{dst}/context")), f"{delivery} to {dst}")
-
-    message(j, a, "steer")
-    message(children["oracle"], a, "queue")
-    message(a, children["explore"], "steer")
-    message(children["explore"], a, "queue")
+    for role in SPECIALISTS:
+        report(a, children[role])
     report(j, a)
     for role, sid in {"jester": j, "alfred": a, **children}.items():
         token = begin(sid, "list_agents", {})
         finish(token)
         offered = fixture.catalogs[token]
-        assert {"list_agents", "send_message"} <= offered and "execute" not in offered
+        assert "list_agents" in offered and "execute" not in offered, (role, offered)
+        assert "send_message" not in offered, (role, offered)
         for tool in ("subagent", "stop_agent"):
             assert (tool in offered) == (role in ("alfred", "jester")), (role, tool, offered)
         assert ("question" in offered) == (role in ("jester", "alfred"))
@@ -205,7 +200,7 @@ def collaboration(api, url, auth):
     call(children["low-worker"], "skill", {"id": "ponytail"})
     call(children["oracle"], "skill", {"id": "opencode"})
     call(children["oracle"], "read", {"path": "opencode.json"}, False)
-    print("PASS: real Core receipts, role tool catalogs and rejected calls, disabled Code Mode, skill allow/deny, native completion")
+    print("PASS: role tool catalogs without messaging, rejected calls, disabled Code Mode, skill allow/deny, native completion")
 
 
 def main():
@@ -222,6 +217,7 @@ def main():
         config["agents"]["explore"] = {"model": "m2/search", "permissions": [
             {"action": "shell", "resource": "*", "effect": "deny"},
             {"action": "list_agents", "resource": "*", "effect": "allow"},
+            # A stale user grant cannot expose an unregistered tool.
             {"action": "send_message", "resource": "*", "effect": "allow"}]}
         overrides["oracle"].update({"description": "project override", "system": "Fixture replacement",
                                     "permissions": [{"action": "read", "resource": "*", "effect": "deny"}]})

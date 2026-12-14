@@ -12,29 +12,28 @@ Add the absolute path to **this package directory** to the project's `opencode.j
 }
 ```
 
-The local package loads without a build step or runtime npm dependencies. For an existing config, append the entry to `plugins`. Start a Build session and ask: “Use `subagent` to start a `general` child. List your direct agents and send the child a progress question.” A role whose host permissions hide the tools will not see them. In particular, the stock Explore role has a restricted tool allowlist; Core does not widen it.
+The local package loads without a build step or runtime npm dependencies. For an existing config, append the entry to `plugins`. Start a Build session and ask: “Use `subagent` to start a `general` child. List your direct agents and summarize the child's completion report when it arrives.” A role whose host permissions hide the tools will not see them. In particular, the stock Explore role has a restricted tool allowlist; Core does not widen it.
 
 ## Tool contract
 
 | Tool | Input | Result |
 | --- | --- | --- |
 | `list_agents` | `{}` | Direct relatives with `sessionID`, optional `agent` and `title`, `relation`, `status` and `operations`. For a root with no children: `[]`. |
-| `send_message` | `{target, content}` | Admission receipt with `accepted`, `target`, `inboxID`, `delivery`. Does not wait for execution. |
 | `stop_agent` | `{target}` | Either an `interrupt` receipt with the host's `interrupted` flag, a `stop-request` admission receipt, or `accepted:false` with a reason if the branch could not be checked. |
 
-`target` is a native session ID. Neither the sender nor delivery mode is a tool argument. A message to a direct child steers it before the next model call. A message to a direct parent is queued as a follow-up. Both can wake an idle recipient. Siblings, ancestors beyond the parent, other trees and self are not valid targets.
+`target` is the native session ID of a direct child. `list_agents` lists no operations for a parent and only `stop_agent` for a child.
 
-Messages are native synthetic inbox items. Core takes sender identity from the executing tool context, stores it in metadata, and labels the text the model sees as agent communication rather than user authorization. A successful admission does not imply receipt by the model or successful execution. The native completion report remains the single automatic final report; do not repeat it with `send_message`.
+Core retains the `send_message` implementation but does not register it. A permission grant cannot enable it. Use native `subagent` for delegation and session reuse. OpenCode automatically reports the child's final response to its parent.
 
 ## Permissions
 
-| Relative | Discover | Send | Stop |
-| --- | --- | --- | --- |
-| Direct parent | Yes | Queue | No |
-| Direct child | Yes | Steer | Yes |
-| Other | No | No | No |
+| Relative | Discover | Stop |
+| --- | --- | --- |
+| Direct parent | Yes | No |
+| Direct child | Yes | Yes |
+| Other | No | No |
 
-This table describes candidate operations, not pre-approval. Host permissions still apply. Core calls `permission.assert` under the tool's own name and the **calling agent's** identity. The resource for `list_agents` is the caller's session ID; for `send_message` and `stop_agent` it is the target's session ID. `list_agents` does not ask for permission to perform the operations it lists. Denial or rejection of an operation prevents its cross-session write. Cooperative stop messages are authorized as `stop_agent`.
+This table describes candidate operations, not pre-approval. Host permissions still apply. Core calls `permission.assert` under the tool's own name and the **calling agent's** identity. The resource for `list_agents` is the caller's session ID; for `stop_agent` it is the target's session ID. `list_agents` does not ask for permission to perform the operations it lists. Denial or rejection of an operation prevents its cross-session write. Cooperative stop messages are authorized as `stop_agent`.
 
 ## Stop semantics
 

@@ -91,4 +91,4 @@ what additional decision or authorization would be required to continue.
 
 Do not choose another agent or recommend routing.
 
-Use `send_message` when an early finding or blocker changes Alfred's decision. Your final response is reported automatically; do not send it a second time.
+Include any finding or blocker that changes Alfred's decision in your final response. OpenCode reports it automatically.

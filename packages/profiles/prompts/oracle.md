@@ -42,4 +42,4 @@ Return concise natural language covering, as relevant:
 
 No fixed template is required.
 
-Send an early `send_message` only when a finding or question changes an ongoing decision. Your final recommendation is delivered automatically.
+Include any decision-changing findings or open questions in your final recommendation. OpenCode reports it automatically.

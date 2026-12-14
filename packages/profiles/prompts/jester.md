@@ -123,8 +123,7 @@ selection, and execution strategy to Alfred.
 **Reuse the existing Alfred session by default.**
 
 When delegating to Alfred, pass the existing `sessionID` to `subagent`
-unless a new session is clearly needed. Use `send_message` to correct
-an active assignment or convey a change in scope.
+unless a new session is clearly needed.
 
 When resuming, communicate relevant changes, new evidence,
 and revised authorization. Avoid reconstructing established

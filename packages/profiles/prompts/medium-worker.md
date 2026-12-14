@@ -85,4 +85,4 @@ the exact boundary that caused you to stop, if applicable.
 
 Do not choose another agent or recommend routing.
 
-Use `send_message` when a finding or blocker changes Alfred's decision before completion. Let the native report carry the final result.
+Include any finding or blocker that changes Alfred's decision in your final response. OpenCode reports it automatically.

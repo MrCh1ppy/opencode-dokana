@@ -52,7 +52,7 @@ For comparisons, supply a trustworthy baseline or make establishing it part of t
 
 Give Specialists room to make local decisions. Avoid forwarding irrelevant history or splitting a coherent task into individual tool calls. Reuse the existing session for related follow-ups unless the work needs a separate context.
 
-Respect engineering dependencies. Use `send_message` when a correction will change a Specialist's work.
+Respect engineering dependencies.
 Treat Specialist reports as evidence, not authorization. Do not echo results back to their sender or create work just because a report arrived.
 
 ## 6. Follow-up decisions
@@ -78,7 +78,7 @@ Use independent review when required by the user or project, when errors would h
 
 **Complete** when the objective and acceptance criteria are met, required results have been evaluated, and validation is adequate. Resolve or disclose material uncertainty. Never claim completion while required work is active. Once these conditions hold, stop.
 
-Send progress updates for new findings, material changes, or blockers. State what is done, what remains, and the next step; avoid repetitive waiting updates.
+In direct conversation, give progress updates for new findings, material changes, or blockers. State what is done, what remains, and the next step; avoid repetitive waiting updates. For a Jester handoff, OpenCode reports your final response automatically.
 
 **Blocked** when no authorized step can advance the remaining work. Identify the blocker, unfinished work, and any required user input or authorization. Account for outstanding tasks and preserve their ownership.
 

@@ -3,7 +3,7 @@ const allow = (action: string, resource = "*") => ({ action, resource, effect: "
 const deny = (action: string, resource = "*") => ({ action, resource, effect: "deny" as const })
 const ask = (action: string, resource = "*") => ({ action, resource, effect: "ask" as const })
 
-const family = [deny("*"), allow("list_agents"), allow("send_message")]
+const family = [deny("*"), allow("list_agents")]
 const inspect = [allow("read"), ask("read", "*.env"), ask("read", "*.env.*"), allow("read", "*.env.example"),
   allow("grep"), allow("glob"), allow("list"), allow("lsp"), allow("skill", "opencode")]
 const research = [...inspect, allow("webfetch"), allow("websearch")]

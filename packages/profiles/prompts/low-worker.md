@@ -74,4 +74,4 @@ the exact boundary that caused you to stop, if applicable.
 
 Do not choose another agent or recommend routing.
 
-Raise a material blocker early with `send_message`. Your final response is delivered automatically; do not repeat it.
+Include any material blocker in your final response. OpenCode reports it automatically.

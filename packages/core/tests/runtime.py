@@ -94,11 +94,13 @@ def exercise(url, password, work):
     threading.Thread(target=stream, daemon=True).start()
     until(lambda: events, "event subscription")
 
-    def create(parent=None, agent="build", rules=()):
+    def create(parent=None, agent="build", rules=(), *, sid=None):
         payload = {"agent": agent, "title": agent, "model": {"providerID": "m1", "id": "mock"},
                    "location": {"directory": str(work)}, "permissions": list(rules)}
         if parent:
             payload["parentID"] = parent
+        if sid:
+            payload["id"] = sid
         return request("session", payload)["id"]
 
     def prompt(sid, text):
@@ -122,6 +124,7 @@ def exercise(url, password, work):
         event = until(lambda: next((e for e in events if e["type"] in ("session.tool.success", "session.tool.failed")
                                    and e["data"]["sessionID"] == sid and e["data"]["id"] == token), None), name)
         data = event["data"]
+        assert "send_message" not in catalogs[token], catalogs[token]
         if error:
             assert event["type"] == "session.tool.failed" and error in str(data["error"]), data
             return data["error"]["message"]
@@ -149,53 +152,34 @@ def exercise(url, password, work):
     peer, leaf, foreign = create(root, "explore"), create(branch, "explore"), create()
     family = call(branch, "list_agents", {})
     assert {(i["sessionID"], i["relation"]) for i in family} == {(root, "parent"), (leaf, "child")}
+    assert next(i for i in family if i["sessionID"] == root)["operations"] == []
     child = next(i for i in family if i["sessionID"] == leaf)
     assert child == {"sessionID": leaf, "agent": "explore", "title": "explore", "relation": "child",
-                     "operations": ["send_message", "stop_agent"], "status": "idle"}, child
-    print("PASS: independent plugin; build and native general tools; direct relatives and never-run state")
+                     "operations": ["stop_agent"], "status": "idle"}, child
+    print("PASS: standalone build and native general catalogs without messaging; direct relatives and never-run state")
 
-    idle(branch)
-    receipt = call(root, "send_message", {"target": branch, "content": "progress-down"})
-    item = admitted(receipt)
-    assert item["delivery"] == "steer" and item["type"] == "synthetic"
-    assert item["payload"]["metadata"]["senderSessionID"] == root
-    until(lambda: "progress-down" in str(request(f"session/{branch}/context")), "wake idle child")
-    idle(branch)
-    native_report(root, branch)
-    idle(root)
-    start = len(events)
-    receipt = call(branch, "send_message", {"target": root, "content": "progress-up"})
-    item = admitted(receipt)
-    assert item["delivery"] == "queue" and item["payload"]["metadata"]["senderAgent"] == "general"
-    until(lambda: "progress-up" in str(request(f"session/{root}/context")), "queued follow-up")
-    assert any(e["type"] == "session.execution.started" and e["data"]["sessionID"] == root for e in events[start:])
-    print("PASS: steer down, queue up, synthetic provenance, idle wake and native history")
-
-    for name in ["send_message", "stop_agent"]:
-        targets = [peer, foreign, root] if name == "stop_agent" else [peer, foreign]
-        for target in targets:
-            args = {"target": target}
-            if name == "send_message":
-                args["content"] = "must-not-arrive"
-            call(branch, name, args, error="direct")
-        args = {"target": leaf}
-        if name == "send_message":
-            args["content"] = "must-not-arrive"
-        call(root, name, args, error="direct")
-    assert all("must-not-arrive" not in str(request(f"session/{s}/context")) for s in (peer, foreign, leaf))
-    assert not any(e["type"] == "session.execution.started" and e["data"]["sessionID"] in (peer, foreign, leaf)
-                   for e in events)
+    for target in [peer, root]:
+        call(branch, "stop_agent", {"target": target}, error="direct")
+    call(root, "stop_agent", {"target": leaf}, error="direct")
     unknown = "ses_" + uuid4().hex
     def rejected(target):
-        return call(branch, "send_message", {"target": target, "content": "no delivery"}, error="direct")
+        return call(branch, "stop_agent", {"target": target}, error="direct")
     assert rejected(unknown) == rejected(foreign)
-    lower = create(branch, "general")
-    call(lower, "send_message", {"target": root, "content": "forbidden-up"}, error="direct")
+    assert not any(e["type"] == "session.execution.started" and e["data"]["sessionID"] in (peer, foreign, leaf)
+                   for e in events)
+    lower = create(branch, "general", [{"action": "send_message", "resource": "*", "effect": "allow"}])
+    call(lower, "list_agents", {})
     call(lower, "stop_agent", {"target": root}, error="direct")
-    denied = create(root, "general", [{"action": "send_message", "resource": root, "effect": "deny"}])
-    call(denied, "send_message", {"target": root, "content": "blocked-marker"}, error="denied")
-    assert "blocked-marker" not in str(request(f"session/{root}/context"))
-    print("PASS: sibling, cross-tree, grandchild, upward stop, native target-specific deny")
+    print("PASS: explicit allow cannot expose send_message; sibling, cross-tree, grandchild and upward stops rejected")
+
+    target = "ses_" + uuid4().hex
+    denied = create(rules=[{"action": "stop_agent", "resource": target, "effect": "deny"}])
+    assert create(denied, "general", sid=target) == target
+    release = hold(target)
+    call(denied, "stop_agent", {"target": target}, error="denied")
+    assert target in request("session/active")
+    release.set()
+    print("PASS: native target-specific deny prevents interrupt")
 
     # Drain native notifications before asserting the intermediate is idle.
     native_report(branch, lower)
@@ -205,7 +189,9 @@ def exercise(url, password, work):
     while_running = call(root, "list_agents", {})
     assert next(i for i in while_running if i["sessionID"] == branch)["status"] == "idle"
     receipt = call(root, "stop_agent", {"target": branch})
-    assert receipt["action"] == "stop-request" and admitted(receipt)["delivery"] == "steer"
+    item = admitted(receipt)
+    assert receipt["action"] == "stop-request" and item["delivery"] == "steer" and item["type"] == "synthetic"
+    assert item["payload"]["metadata"]["senderSessionID"] == root
     assert leaf in request("session/active")
     view = call(branch, "list_agents", {})
     assert next(i for i in view if i["sessionID"] == leaf)["status"] == "running"
